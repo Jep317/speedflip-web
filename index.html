@@ -67,9 +67,10 @@
 
 <script>
 "use strict";
-// Lecture découplée de l'affichage : une boucle rapide (MessageChannel, non bridée
-// à 4 ms comme setTimeout) interroge navigator.getGamepads() et garde chaque
-// changement, horodaté par gamepad.timestamp (heure de la lecture par Chrome).
+// Lecture découplée de l'affichage : 4 minuteries de 4 ms décalées d'1 ms
+// interrogent navigator.getGamepads() environ 1000 fois par seconde (peu de
+// processeur, pour ne pas gêner le jeu) et gardent chaque changement, horodaté
+// par gamepad.timestamp (heure de la lecture par Chrome, qui scrute à 250 Hz).
 const $ = (id) => document.getElementById(id);
 let index = null;
 let dernierTs = null;
@@ -80,13 +81,7 @@ let dernierRaf = null; const rafTs = [];
 window.addEventListener("gamepadconnected", (e) => { if (index === null) index = e.gamepad.index; });
 window.addEventListener("gamepaddisconnected", (e) => { if (e.gamepad.index === index) { index = null; dernierTs = null; } });
 
-const canal = new MessageChannel();
-canal.port1.onmessage = boucle;
-function boucle() {
-  lire();
-  if (document.visibilityState === "visible") canal.port2.postMessage(0);
-  else setTimeout(boucle, 100); // page cachée : inutile de tourner à vide
-}
+for (let k = 0; k < 4; k++) setTimeout(() => setInterval(lire, 4), k);
 document.addEventListener("visibilitychange", () => { $("vis").textContent = document.visibilityState === "visible" ? "oui" : "non (mesure en pause)"; });
 
 function manette() {
@@ -155,7 +150,6 @@ function afficher(tRaf) {
   requestAnimationFrame(afficher);
 }
 
-canal.port2.postMessage(0);
 requestAnimationFrame(afficher);
 </script>
 </body>
