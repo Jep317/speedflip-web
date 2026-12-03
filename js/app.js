@@ -1,0 +1,568 @@
+// Application : cercle du stick, détection des tentatives, panneau (port de app.py).
+// Raccourcis : [Espace] revenir au direct, [C] assigner les touches, [D] vue brute,
+// [T] plein écran, [V] réglages.
+
+import * as chronologie from "./chronologie.js";
+import * as jauges from "./jauges.js";
+import * as panneau from "./panneau.js";
+import * as rapport from "./rapport.js";
+import * as sauvegarde from "./sauvegarde.js";
+import * as vueHistorique from "./vue_historique.js";
+import * as vueRapport from "./vue_rapport.js";
+import * as vueSession from "./vue_session.js";
+import * as vueStick from "./vue_stick.js";
+import * as ses from "./session.js";
+import * as tch from "./touches.js";
+import * as vueExercices from "./exercices/vue.js";
+import { analyser, classer, estCandidat } from "./analyse.js";
+import { DOUBLE_SAUT, FLIP, Detecteur } from "./detection.js";
+import { CompteARebours, Ralenti, progressionObjectif } from "./entrainement.js";
+import { EcranAssignation } from "./ecran_touches.js";
+import { ModeExercices } from "./exercices/mode.js";
+import { FOND, JAUNE, LIGNE, PANNEAU, ROUGE, TEXTE, TEXTE_DOUX, VERT, Rect, draw, texte } from "./theme.js";
+import { versionComplete } from "./version.js";
+import { fx, sx } from "./outils.js";
+
+const ONGLETS = [["tentative", "Tentative"], ["session", "Session"], ["exercices", "Exercices"]];
+const LATENCE_S = 0.02;
+const CLE_ETAT = "speedflip_etat";
+
+export const maintenant = () => performance.now() / 1000;
+
+export function chargerEtat() {
+  try {
+    return { mode_match: null, ...JSON.parse(localStorage.getItem(CLE_ETAT) || "{}") };
+  } catch {
+    return { mode_match: null };
+  }
+}
+
+export function sauverEtat(modeMatch) {
+  try {
+    localStorage.setItem(CLE_ETAT, JSON.stringify({ mode_match: modeMatch }));
+  } catch { /* rien */ }
+}
+
+export class Application {
+  constructor(conf, source, modeMatch = null) {
+    this.conf = conf;
+    this.mode_match = modeMatch === null ? conf.match.mode === "match" : modeMatch;
+    this.source = source;
+    this.assignation = tch.charger();
+    this.detecteur = new Detecteur(conf);
+    this.historique = [];
+    this.affichee = null;
+    this.derniere_comptee = null;
+    this.dernier = null;
+    this.ecran_touches = null;
+    this.vue_brute = false;
+    this.intervalle_ms = null;
+    this.onglet = "tentative";
+    this.exercices = new ModeExercices(conf);
+    this.exercices.fournir_meilleure = () => this.bilan().meilleure;
+    this.enregistreur = new sauvegarde.Enregistreur(conf);
+    this.catalogue = new sauvegarde.Catalogue(conf);
+    this.numero_serie = 1;
+    this.revue = null;
+    this.vue_historique = false;
+    this.selection_historique = null;
+    this._lignes_historique = [];
+    this.export_demande = false;
+    this.message = null;
+    this.compte = new CompteARebours(conf);
+    this.ralenti = null;
+    this.objectif_actif = conf.entrainement.objectif_serie > 0;
+    this.objectifs_atteints = 0;
+    this.debut_match = 0;
+    this.rapport = null;
+    this.rapport_tentatives = [];
+    this.vue_rapport = false;
+    this._retour_prec = false;
+    this.debut_serie = 0;
+    this.fantome_actif = Boolean(conf.affichage.fantome);
+    this._onglets_rects = {};
+    this._bilan_cle = null;
+    this._bilan = new ses.Bilan();
+    this._mesure_intervalle_t = 0;
+    this.souris = [-1, -1];
+    this.plein_ecran = false;
+    if (this.assignation === null) this.ouvrirAssignation();
+  }
+
+  ouvrirAssignation() {
+    this.ecran_touches = new EcranAssignation(this.conf, this.source.dernier(), this.assignation);
+  }
+
+  mettreAJour() {
+    const nouveaux = this.source.prendreNouveaux();
+    if (this.ecran_touches !== null) {
+      for (const ech of nouveaux) this.ecran_touches.traiter(ech);
+      if (this.ecran_touches.repos === null) this.ecran_touches.repos = this.source.dernier();
+      this.ecran_touches.verifierRelache(this.source.dernier());
+      if (this.ecran_touches.termine) {
+        this.assignation = this.ecran_touches.resultat;
+        tch.sauver(this.assignation, this.source.info.nom);
+        this.ecran_touches = null;
+        this.detecteur = new Detecteur(this.conf);
+      } else if (this.ecran_touches.annule) {
+        this.ecran_touches = null;
+        if (this.assignation === null) this.assignation = { ...tch.TOUCHES_PAR_DEFAUT };
+      }
+      return;
+    }
+
+    let terminees = [];
+    let exercices = this.onglet === "exercices";
+    for (const ech of nouveaux) {
+      const e = tch.versEntree(ech, this.assignation, this.conf);
+      if (e !== null) this.dernier = e;
+      const retour = this._retourAppuye(ech);
+      const frontRetour = retour && !this._retour_prec;
+      this._retour_prec = retour;
+      if (exercices) {
+        this.exercices.traiter(ech, e);
+        if (this.exercices.demande_onglet_suivant) {
+          this.exercices.demande_onglet_suivant = false;
+          if (this._retourChangeOnglet()) {
+            this.ongletSuivant();
+            exercices = this.onglet === "exercices";
+          }
+        }
+        continue;
+      }
+      if (frontRetour && this._retourChangeOnglet()) {
+        this.ongletSuivant();
+        exercices = this.onglet === "exercices";
+        if (exercices) continue;
+      }
+      if (e !== null) {
+        this.compte.entree(e);
+        terminees = terminees.concat(this.detecteur.ajouter(e));
+      }
+    }
+    const t = maintenant();
+    if (exercices) {
+      this.exercices.avancer(t - LATENCE_S);
+      this.exercices.tic(t);
+    } else {
+      terminees = terminees.concat(this.detecteur.avancer(t - LATENCE_S));
+      for (const son of this.compte.tic(t)) this.exercices.sons.jouer(son);
+    }
+    if (!this.source.info.connectee) this.dernier = null;
+    for (const tt of terminees) {
+      this.compte.lier(tt, t);
+      classer(tt, this.conf);
+      this.enregistreur.ecrire(tt, this.numero_serie, this.mode_match, this.source.info.nom);
+      if ((tt.type === FLIP || tt.type === DOUBLE_SAUT) && this._compte(tt)) {
+        this.revue = null;
+        this.ralenti = null;
+      }
+    }
+    this.historique.push(...terminees);
+    this._verifierObjectif(terminees);
+    if (t - this._mesure_intervalle_t > 1.0) {
+      this._mesure_intervalle_t = t;
+      const mesure = this.source.intervalleRapportsMs();
+      if (mesure !== null) this.intervalle_ms = mesure;
+    }
+
+    const c = this.detecteur.courante;
+    if (c !== null && c.t2 !== null && this._compte(c, true)) this.affichee = c;
+    for (const tt of terminees) {
+      if ((tt.type === FLIP || tt.type === DOUBLE_SAUT) && this._compte(tt)) {
+        this.affichee = tt;
+        this.derniere_comptee = tt;
+      } else if (tt === this.affichee) {
+        this.affichee = this.derniere_comptee;
+      }
+    }
+  }
+
+  _compte(t, enCours = false) {
+    if (!this.mode_match) return true;
+    if (enCours) return estCandidat(t, this.conf, true);
+    return t.candidat;
+  }
+
+  montree() {
+    if (this.revue !== null) return this.revue.tentatives[this.revue.index];
+    return this.affichee;
+  }
+
+  dernierePourPanneau() {
+    if (this.revue !== null) return this.montree();
+    const c = this.detecteur.courante;
+    if (c !== null && ((c.t2 === null && !this.mode_match) || (c.t2 !== null && this._compte(c, true)))) return c;
+    return this.affichee;
+  }
+
+  serie() {
+    return ses.retenues(this.historique.slice(this.debut_serie), this.mode_match);
+  }
+
+  bilan() {
+    const cle = `${this.historique.length}|${this.debut_serie}|${this.mode_match}`;
+    if (cle !== this._bilan_cle) {
+      this._bilan_cle = cle;
+      this._bilan = ses.bilan(this.serie(), this.conf);
+    }
+    return this._bilan;
+  }
+
+  precedentes() {
+    const n = Math.trunc(this.conf.jauges.historique);
+    if (n <= 0) return [];
+    if (this.revue !== null) return this.revue.tentatives.slice(0, this.revue.index).slice(-n);
+    return this.serie().filter((t) => t !== this.affichee).slice(-n);
+  }
+
+  parcourir(pas) {
+    if (this.revue === null) {
+      const liste = this.serie();
+      if (!liste.length) return;
+      const i = liste.includes(this.affichee) ? liste.indexOf(this.affichee) : liste.length;
+      this.revue = { titre: "Série en cours", tentatives: liste, index: i };
+    }
+    const r = this.revue;
+    r.index = Math.max(0, Math.min(r.tentatives.length - 1, r.index + pas));
+    this.ralenti = null;
+  }
+
+  ouvrirSession(resume) {
+    const [, tentatives] = sauvegarde.charger(resume.chemin, this.conf);
+    const liste = sauvegarde.comptees(tentatives);
+    if (!liste.length) {
+      this.dire("Cette session ne contient aucune tentative qui compte.");
+      return;
+    }
+    const titre = "Session du " + vueHistorique.dateCourte(resume.debut);
+    this.revue = { titre, tentatives: liste, index: liste.length - 1 };
+    this.changerOnglet("tentative");
+  }
+
+  _verifierObjectif(terminees) {
+    const n = this.conf.entrainement.objectif_serie;
+    if (!this.objectif_actif || n <= 0) return;
+    const seuil = this.conf.session.seuil_reussite;
+    const serie = this.serie();
+    if (terminees.some((t) => t.analyse !== null && serie.includes(t) && t.analyse.score >= seuil)) {
+      if (progressionObjectif(this.bilan().serie_actuelle, n) === n) {
+        this.objectifs_atteints += 1;
+        this.dire(`Objectif atteint : ${n} réussites d'affilée ! (×${this.objectifs_atteints})`, 5.0);
+        this.exercices.sons.jouer("objectif");
+      }
+    }
+  }
+
+  basculerRalenti() {
+    const t = this.montree();
+    if (this.ralenti !== null && this.ralenti.tentative === t) this.ralenti.basculer();
+    else if (t !== null && t.t_fin !== null) this.ralenti = new Ralenti(t, this.conf.entrainement.vitesse_ralenti);
+    else this.dire("Pas de tentative terminée à revoir au ralenti.");
+  }
+
+  pasAPas(sens) {
+    const t = this.montree();
+    if (t === null || t.t_fin === null) return;
+    if (this.ralenti === null || this.ralenti.tentative !== t) {
+      this.ralenti = new Ralenti(t, this.conf.entrainement.vitesse_ralenti);
+      this.ralenti.lecture = false;
+      if (sens < 0) this.ralenti.instant = this.ralenti.fin;
+    }
+    this.ralenti.pas(sens);
+  }
+
+  kickoffsDuMatch() {
+    return this.historique.slice(this.debut_match).filter((t) => t.kickoff && t.candidat);
+  }
+
+  finDeMatch() {
+    const kickoffs = this.kickoffsDuMatch();
+    if (kickoffs.length) {
+      const precedents = this.catalogue.rapports();
+      this.rapport = rapport.construire(kickoffs, this.conf, (t) => this.enregistreur.dateDe(t), precedents);
+      this.rapport_tentatives = kickoffs.filter((t) => t.analyse !== null);
+      this.enregistreur.ecrireRapport(this.rapport, this.source.info.nom);
+      this.debut_match = this.historique.length;
+      this.dire(`Rapport de match enregistré : ${kickoffs.length} kickoff${kickoffs.length > 1 ? "s" : ""}.`);
+    } else if (this.rapport === null) {
+      this.dire("Aucun kickoff détecté depuis le début du match (boost + accélérateur au 1er saut).");
+      return;
+    }
+    this.changerOnglet("session");
+    this.vue_rapport = true;
+    this.vue_historique = false;
+  }
+
+  dire(txt, duree = 4.0) {
+    this.message = [txt, maintenant() + duree];
+  }
+
+  nouvelleSerie() {
+    this.numero_serie += 1;
+    this.revue = null;
+    this.debut_serie = this.historique.length;
+    this.affichee = null;
+    this.derniere_comptee = null;
+  }
+
+  analyseDe(t) {
+    if (t === null || t.t2 === null) return null;
+    return t.analyse !== null ? t.analyse : analyser(t, this.conf);
+  }
+
+  // --- dessin -------------------------------------------------------------------
+  dessiner(ctx, polices, l, h) {
+    draw.rect(ctx, FOND, new Rect(0, 0, l, h));
+    if (this.ecran_touches !== null) this.ecran_touches.dessiner(ctx, polices, l, h, this.souris);
+    else this._dessinerOnglet(ctx, polices, l, h);
+    texte(ctx, polices.get(12), versionComplete(), TEXTE_DOUX, [l - 6, h - 1], "bottomright");
+  }
+
+  _dessinerOnglet(ctx, polices, l, h) {
+    const marge = 12;
+    const largeurInfo = Math.max(340, Math.trunc(l * 0.33));
+    const zone = new Rect(marge, marge, l - largeurInfo - 3 * marge, h - 2 * marge);
+    const cote = new Rect(zone.right + marge, marge, largeurInfo, h - 2 * marge);
+    const hOnglets = this._onglets(ctx, zone, polices);
+    const gauche = new Rect(zone.left, zone.top + hOnglets + 8, zone.width, zone.height - hOnglets - 8);
+    if (this.onglet === "session" && this.vue_rapport && this.rapport !== null) {
+      vueRapport.dessiner(ctx, gauche, this.conf, polices, this.rapport);
+    } else if (this.onglet === "session" && this.vue_historique) {
+      this._lignes_historique = vueHistorique.dessiner(ctx, gauche, this.conf, polices, this.catalogue.sessions(),
+        this.selection_historique, this.enregistreur.chemin);
+    } else if (this.onglet === "session") {
+      vueSession.dessiner(ctx, gauche, this.conf, polices, this.serie(), this.bilan(), this.mode_match);
+    }
+    const hChrono = Math.trunc(gauche.height * 0.33);
+    const hVue = gauche.height - hChrono - marge;
+    const lJauges = jauges.largeurColonne(this.conf, gauche.width);
+    const vue = new Rect(gauche.left, gauche.top, gauche.width - (lJauges ? lJauges + marge : 0), hVue);
+    const rJauges = new Rect(vue.right + marge, gauche.top, lJauges, hVue);
+    const chrono = new Rect(gauche.left, vue.bottom + marge, gauche.width, hChrono);
+    const t = maintenant();
+    const trainee = [];
+    const montree = this.montree();
+    if ((montree === null || this.onglet === "exercices") && this.dernier !== null) {
+      const debut = t - this.conf.affichage.trainee_ms / 1000;
+      for (const ech of this.source.depuis(debut)) {
+        const e = tch.versEntree(ech, this.assignation, this.conf);
+        if (e !== null) trainee.push(e);
+      }
+    }
+    if (this.onglet === "exercices") vueExercices.dessiner(ctx, gauche, this.conf, polices, this.exercices, this.dernier, trainee, t);
+    if (this.onglet === "tentative") {
+      const fantome = this.fantome_actif ? this.bilan().meilleure : null;
+      const precedentes = this.precedentes();
+      const ral = this.ralenti !== null && this.ralenti.tentative === montree ? this.ralenti : null;
+      if (ral !== null) {
+        ral.avancer(t);
+        const vueT = ral.vue();
+        vueStick.dessiner(ctx, vue, this.conf, polices, vueT, [], null, ral.instant, fantome, precedentes);
+        const pos = ral.position();
+        if (pos !== null) {
+          const [cx, cy, rayon] = vueStick.geometrieCercle(vue);
+          draw.circle(ctx, JAUNE, [Math.trunc(cx + pos.x * rayon), Math.trunc(cy - pos.y * rayon)], Math.max(9, Math.floor(rayon / 16)), 3);
+        }
+        chronologie.dessiner(ctx, chrono, this.conf, polices, montree, t, ral.instant);
+        if (lJauges) jauges.dessinerVerticales(ctx, rJauges, this.conf, polices, vueT, null, precedentes, ral.instant);
+      } else {
+        vueStick.dessiner(ctx, vue, this.conf, polices, montree, trainee, this.dernier, t, fantome, precedentes);
+        chronologie.dessiner(ctx, chrono, this.conf, polices, montree, t);
+        if (lJauges) jauges.dessinerVerticales(ctx, rJauges, this.conf, polices, montree, this.analyseDe(montree), precedentes, t);
+      }
+      this._dessinerCompte(ctx, vue, polices, t);
+    }
+    const tPanneau = this.dernierePourPanneau();
+    panneau.dessiner(ctx, cote, this.source.info, polices, this.conf, this.dernier, tPanneau, this.analyseDe(tPanneau),
+      this.historique.slice(this.debut_serie), this.vue_brute, this.source.dernier(), this.plein_ecran, this.intervalle_ms,
+      this.mode_match, this.assignation, this.onglet === "exercices" ? vueExercices.resumePanneau(this.exercices) : null);
+  }
+
+  _dessinerCompte(ctx, vue, polices, t) {
+    const txt = this.compte.affichage(t);
+    if (txt === null) return;
+    const p = polices.get(Math.max(60, Math.floor(vue.height / 3)), true);
+    const [w, hh] = p.size(txt);
+    const r = Rect.ancre(w, hh, "center", vue.center);
+    draw.rect(ctx, [10, 12, 18, 190], r.inflate(60, 20));
+    texte(ctx, p, txt, txt.startsWith("GO") ? VERT : TEXTE, vue.center, "center");
+  }
+
+  _infosEntrainement(t) {
+    const montree = this.montree();
+    if (this.ralenti !== null && this.ralenti.tentative === montree && montree !== null) {
+      const r = this.ralenti;
+      const etat = r.lecture ? "lecture" : "pause";
+      return [`Ralenti ×${r.vitesse} (${etat}) · ${sx((r.instant - montree.t1) * 1000)} ms · [R] pause · [←/→] pas à pas · [Espace] direct`, JAUNE];
+    }
+    if (this.compte.actif) {
+      if (this.compte.prochain !== null) return [`Prochain kickoff dans ${fx(Math.max(0, this.compte.prochain - t), 1)} s · [K] arrêter`, JAUNE];
+      return ["Kickoff : 3-2-1-GO · [K] arrêter", JAUNE];
+    }
+    if (this.mode_match) {
+      const k = this.kickoffsDuMatch().length;
+      return [`Match : ${k} kickoff${k > 1 ? "s" : ""} · [F] fin de match (rapport)`, TEXTE_DOUX];
+    }
+    const n = this.conf.entrainement.objectif_serie;
+    if (this.objectif_actif && n > 0) {
+      const k = progressionObjectif(this.bilan().serie_actuelle, n);
+      const barre = "●".repeat(k) + "○".repeat(n - k);
+      const fait = this.objectifs_atteints ? ` · atteint ×${this.objectifs_atteints}` : "";
+      return [`Objectif ${n} d'affilée : ${barre}${fait}`, k === n ? VERT : TEXTE_DOUX];
+    }
+    return null;
+  }
+
+  _onglets(ctx, zone, polices) {
+    const p = polices.get(Math.max(15, Math.floor(zone.height / 40)), true);
+    const h = p.get_linesize() + 12;
+    let x = zone.left;
+    this._onglets_rects = {};
+    for (const [cle, lib] of ONGLETS) {
+      const r = new Rect(x, zone.top, p.size(lib)[0] + 32, h);
+      const actif = this.onglet === cle;
+      draw.rect(ctx, actif ? PANNEAU : FOND, r, 0, 10);
+      if (!actif) draw.rect(ctx, LIGNE, r, 1, 10);
+      texte(ctx, p, lib, actif ? TEXTE : TEXTE_DOUX, r.center, "center");
+      this._onglets_rects[cle] = r;
+      x = r.right + 8;
+    }
+    const n = this.serie().length;
+    let info = `Série en cours : ${n} tentative${n > 1 ? "s" : ""}`;
+    let coul = TEXTE_DOUX;
+    let etat;
+    if (this.onglet === "exercices") info = "Entrées non comptées dans la Session";
+    else if (this.revue !== null && this.onglet === "tentative" && this.ralenti === null) {
+      const r = this.revue;
+      info = `${r.titre} · ${r.index + 1}/${r.tentatives.length} · [←/→] · [Espace] direct`;
+      coul = JAUNE;
+    } else if (this.onglet === "tentative" && (etat = this._infosEntrainement(maintenant())) !== null) {
+      [info, coul] = etat;
+    }
+    if (this.message !== null) {
+      if (maintenant() < this.message[1]) [info, coul] = [this.message[0], JAUNE];
+      else this.message = null;
+    }
+    if (this.enregistreur.erreur) [info, coul] = [this.enregistreur.erreur, ROUGE];
+    const dispo = zone.right - 4 - (x + 8);
+    let taille = Math.max(13, Math.floor(zone.height / 50));
+    while (taille > 10 && polices.get(taille).size(info)[0] > dispo) taille -= 1;
+    texte(ctx, polices.get(taille), info, coul, [zone.right - 4, zone.top + Math.floor(h / 2)], "midright");
+    return h;
+  }
+
+  _retourAppuye(ech) {
+    const b = this.conf.exercices.bouton_retour;
+    return b >= 0 && b < ech.boutons.length && Boolean(ech.boutons[b]);
+  }
+
+  _retourChangeOnglet() {
+    const ex = this.conf.exercices;
+    if (!(ex.retour_change_onglet ?? true)) return false;
+    return !this.mode_match || (ex.retour_change_onglet_en_match ?? false);
+  }
+
+  ongletSuivant() {
+    const cles = ONGLETS.map(([c]) => c);
+    this.changerOnglet(cles[(cles.indexOf(this.onglet) + 1) % cles.length]);
+  }
+
+  changerOnglet(cle) {
+    if (cle === this.onglet) return;
+    if (cle === "exercices" || this.onglet === "exercices") {
+      this.detecteur = new Detecteur(this.conf);
+      this.detecteur._saut_precedent = this._sautTenu();
+    }
+    if (cle === "exercices") this.exercices.entrer(this._sautTenu(), this._retour_prec);
+    if (cle !== "tentative") this.compte.arreter();
+    this.onglet = cle;
+  }
+
+  _sautTenu() {
+    return Boolean(this.dernier !== null && this.dernier.saut);
+  }
+
+  clic(pos) {
+    for (const [cle, r] of Object.entries(this._onglets_rects)) {
+      if (r.collidepoint(pos)) {
+        this.changerOnglet(cle);
+        return;
+      }
+    }
+    if (this.onglet === "exercices") this.exercices.clic(pos, this._sautTenu());
+    else if (this.onglet === "session" && this.vue_historique) {
+      const sessions = this.catalogue.sessions();
+      for (const [r, i] of this._lignes_historique) {
+        if (r.collidepoint(pos)) {
+          if (this.selection_historique === i) this.ouvrirSession(sessions[i]);
+          this.selection_historique = i;
+          return;
+        }
+      }
+    }
+  }
+
+  /** Touche normalisée (minuscules : "c", " ", "arrowleft", "enter", "backspace", "tab"…). */
+  touche(key) {
+    if (this.ecran_touches !== null) {
+      this.ecran_touches.touche(key);
+      return;
+    }
+    if (key === " ") {
+      this.affichee = null;
+      this.revue = null;
+      this.ralenti = null;
+    } else if (key === "c") this.ouvrirAssignation();
+    else if (key === "d") this.vue_brute = !this.vue_brute;
+    else if (key === "tab") this.ongletSuivant();
+    else if (this.onglet === "exercices" && this.exercices.touche(key, this._sautTenu())) { /* utilisée */ }
+    else if ((key === "arrowleft" || key === "arrowright") && this.onglet === "tentative") {
+      const sens = key === "arrowleft" ? -1 : 1;
+      if (this.ralenti !== null && this.ralenti.tentative === this.montree()) this.pasAPas(sens);
+      else this.parcourir(sens);
+    } else if (key === "h") {
+      if (this.onglet !== "session") {
+        this.changerOnglet("session");
+        this.vue_historique = true;
+      } else {
+        this.vue_historique = !this.vue_historique;
+      }
+      this.vue_rapport = false;
+    } else if (key === "f") {
+      if (this.onglet === "session" && this.vue_rapport && !this.kickoffsDuMatch().length) this.vue_rapport = false;
+      else this.finDeMatch();
+    } else if (this.onglet === "session" && this.vue_rapport && key === "enter") {
+      if (this.rapport_tentatives.length) {
+        this.revue = { titre: "Kickoffs du match", tentatives: this.rapport_tentatives, index: 0 };
+        this.ralenti = null;
+        this.changerOnglet("tentative");
+      }
+    } else if (this.onglet === "session" && this.vue_historique && (key === "arrowup" || key === "arrowdown")) {
+      const n = this.catalogue.sessions().length;
+      if (n) {
+        const sel = this.selection_historique === null ? n - 1 : this.selection_historique;
+        this.selection_historique = Math.max(0, Math.min(n - 1, sel + (key === "arrowup" ? -1 : 1)));
+      }
+    } else if (this.onglet === "session" && this.vue_historique && key === "enter") {
+      const sessions = this.catalogue.sessions();
+      if (sessions.length) {
+        const sel = this.selection_historique === null ? sessions.length - 1 : this.selection_historique;
+        this.ouvrirSession(sessions[Math.min(sel, sessions.length - 1)]);
+      }
+    } else if (key === "p") this.export_demande = true;
+    else if (key === "k" && this.onglet === "tentative") this.compte.basculer(maintenant());
+    else if (key === "r" && this.onglet === "tentative") this.basculerRalenti();
+    else if (key === "o") this.objectif_actif = !this.objectif_actif;
+    else if (key === "n") this.nouvelleSerie();
+    else if (key === "g") this.fantome_actif = !this.fantome_actif;
+    else if (key === "m") {
+      this.mode_match = !this.mode_match;
+      sauverEtat(this.mode_match);
+      if (this.mode_match) this.debut_match = this.historique.length;
+      if (this.mode_match && this.affichee !== null && !this.affichee.candidat) {
+        this.affichee = this.derniere_comptee !== null && this.derniere_comptee.candidat ? this.derniere_comptee : null;
+      }
+    }
+  }
+}

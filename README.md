@@ -1,14 +1,23 @@
 # Speedflip Web
 
-Version navigateur de l'analyseur de speedflip Rocket League.
-
-Pour l'instant : **test de fréquence manette**. La page mesure combien de fois par seconde
-Chrome ou Edge reçoit l'état de ta manette, pour vérifier que la version web peut être aussi
-précise que l'appli Windows.
+Analyseur de speedflip Rocket League, dans le navigateur. Version web de l'appli Windows
+(même analyse, même score, mêmes écrans : Tentative, Session, Exercices).
 
 **Page en ligne : https://jep317.github.io/speedflip-web/**
 
-- Rien à installer, rien n'est envoyé : tout se passe dans la page.
-- Fonctionne dans Chrome ou Edge. La page doit rester visible (second écran) pendant que tu joues.
-- Lecture seule de la manette via l'API standard du navigateur : aucun contact avec Rocket League
-  ni avec son anti-cheat.
+- Rien à installer : ouvre la page dans **Chrome ou Edge**, branche la manette et appuie sur un bouton.
+- Place la page sur ton deuxième écran : elle doit rester visible pendant que tu joues.
+- Lecture seule de la manette (API standard du navigateur) : aucun contact avec Rocket League
+  ni avec son anti-cheat, rien n'est envoyé sur Internet.
+- Tes sessions, tes touches et tes réglages restent dans ton navigateur.
+- Les sessions de l'appli Windows (`%APPDATA%\SpeedflipAnalyzer\sessions\*.jsonl`) peuvent être
+  importées : glisse les fichiers sur la page.
+
+Touches : [Tab] onglet suivant · [K] 3-2-1-GO · [R] ralenti · [←/→] revoir · [M] mode match ·
+[F] fin de match · [H] historique · [N] nouvelle série · [G] fantôme · [O] objectif ·
+[C] touches de la manette · [D] vue brute · [P] image · [T] plein écran · [V] réglages.
+
+Test de fréquence de la manette : https://jep317.github.io/speedflip-web/test-frequence.html
+
+Précision : Chrome relit la manette ~250 fois par seconde au mieux (souvent 125 Hz) ; l'appli
+Windows peut aller jusqu'à la fréquence réelle de la manette (~240 Hz pour une manette Xbox 360).
