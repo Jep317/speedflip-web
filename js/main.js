@@ -19,9 +19,10 @@ let logique = [LARGEUR_MIN, HAUTEUR_MIN];
 
 function redimensionner() {
   const l = window.innerWidth, h = window.innerHeight;
-  const lw = Math.max(l, LARGEUR_MIN), lh = Math.max(h, HAUTEUR_MIN);
-  echelle = Math.min(l / lw, h / lh);
-  logique = [lw, lh];
+  // Fenêtre plus petite que 1000 × 640 : tout est réduit (comme la taille minimale de l'appli Windows),
+  // en gardant toute la surface de la fenêtre.
+  echelle = Math.min(1, l / LARGEUR_MIN, h / HAUTEUR_MIN);
+  logique = [l / echelle, h / echelle];
   const dpr = window.devicePixelRatio || 1;
   canvas.width = Math.round(l * dpr);
   canvas.height = Math.round(h * dpr);
