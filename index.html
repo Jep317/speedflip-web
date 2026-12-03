@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speedflip — test de fréquence manette</title>
+<style>
+  :root { --bg:#14161c; --panel:#1d2029; --txt:#e6e8ee; --mut:#8b90a0; --ok:#4fd17a; --warn:#f0a23a; --bad:#e05555; --acc:#5aa9ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:16px/1.45 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 28px 20px 40px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  .sous { color: var(--mut); margin: 0 0 22px; }
+  .panneau { background: var(--panel); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
+  .grand { font-size: 3.2rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .unite { font-size: 1.1rem; color: var(--mut); font-weight: 400; margin-left: 6px; }
+  .ligne { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; border-bottom: 1px solid #2a2e3a; font-variant-numeric: tabular-nums; }
+  .ligne:last-child { border-bottom: 0; }
+  .ligne span:first-child { color: var(--mut); }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+  #etat { font-weight: 600; }
+  ol { padding-left: 20px; margin: 6px 0 0; } li { margin: 4px 0; }
+  .stick { width: 120px; height: 120px; border-radius: 50%; border: 2px solid #3a3f4e; position: relative; flex: none; }
+  .point { width: 14px; height: 14px; border-radius: 50%; background: var(--acc); position: absolute; left: 53px; top: 53px; }
+  .flex { display: flex; gap: 24px; align-items: center; }
+  .note { color: var(--mut); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Test de fréquence manette</h1>
+  <p class="sous">Mesure combien de fois par seconde ce navigateur reçoit l'état de ta manette. Rien n'est installé, rien n'est envoyé : tout se passe dans cette page.</p>
+
+  <div class="panneau">
+    <div id="etat">Branche ta manette puis appuie sur un bouton…</div>
+    <div id="nom" class="note"></div>
+  </div>
+
+  <div class="panneau flex">
+    <div>
+      <div class="note">Fréquence réelle de la manette</div>
+      <div class="grand"><span id="hz">—</span><span class="unite">Hz</span></div>
+      <div id="verdict" class="note">Fais tourner le stick gauche en continu pendant quelques secondes.</div>
+    </div>
+    <div class="stick"><div class="point" id="point"></div></div>
+  </div>
+
+  <div class="panneau">
+    <div class="ligne"><span>Intervalle médian entre deux mises à jour</span><span id="ms">—</span></div>
+    <div class="ligne"><span>Mises à jour reçues (dernière seconde)</span><span id="maj">—</span></div>
+    <div class="ligne"><span>Lectures faites par la page (par seconde)</span><span id="lect">—</span></div>
+    <div class="ligne"><span>Fréquence si on lisait au rythme de l'écran</span><span id="raf">—</span></div>
+    <div class="ligne"><span>Page visible</span><span id="vis">—</span></div>
+  </div>
+
+  <div class="panneau">
+    <strong>Comment faire le test</strong>
+    <ol>
+      <li>Ouvre cette page dans <b>Chrome</b> ou <b>Edge</b>, sur ton deuxième écran.</li>
+      <li>Fais tourner le stick gauche : le chiffre se stabilise en quelques secondes.</li>
+      <li>Lance Rocket League sur l'autre écran et joue : le chiffre doit rester le même pendant que le jeu a le focus.</li>
+      <li>Compare avec l'analyseur Windows (en haut à droite : « manette ≈ … Hz »).</li>
+    </ol>
+    <p class="note">Si la page est cachée ou réduite, le navigateur la met en pause : la mesure s'arrête.</p>
+  </div>
+</main>
+
+<script>
+"use strict";
+// Lecture découplée de l'affichage : une boucle rapide (MessageChannel, non bridée
+// à 4 ms comme setTimeout) interroge navigator.getGamepads() et garde chaque
+// changement, horodaté par gamepad.timestamp (heure de la lecture par Chrome).
+const $ = (id) => document.getElementById(id);
+let index = null;
+let dernierTs = null;
+const changements = [];   // horodatages (ms) des mises à jour reçues
+let nbLectures = 0, debutLectures = performance.now(), lecturesParS = 0;
+let dernierRaf = null; const rafTs = [];
+
+window.addEventListener("gamepadconnected", (e) => { if (index === null) index = e.gamepad.index; });
+window.addEventListener("gamepaddisconnected", (e) => { if (e.gamepad.index === index) { index = null; dernierTs = null; } });
+
+const canal = new MessageChannel();
+canal.port1.onmessage = boucle;
+function boucle() {
+  lire();
+  if (document.visibilityState === "visible") canal.port2.postMessage(0);
+  else setTimeout(boucle, 100); // page cachée : inutile de tourner à vide
+}
+document.addEventListener("visibilitychange", () => { $("vis").textContent = document.visibilityState === "visible" ? "oui" : "non (mesure en pause)"; });
+
+function manette() {
+  const liste = navigator.getGamepads ? navigator.getGamepads() : [];
+  if (index !== null && liste[index]) return liste[index];
+  for (const g of liste) if (g) { index = g.index; return g; }
+  return null;
+}
+
+function lire() {
+  nbLectures++;
+  const g = manette();
+  if (!g) return;
+  if (g.timestamp !== dernierTs) {
+    dernierTs = g.timestamp;
+    changements.push(g.timestamp);
+    if (changements.length > 4000) changements.splice(0, 2000);
+  }
+}
+
+function mediane(t) { const s = [...t].sort((a, b) => a - b); return s.length ? s[s.length >> 1] : null; }
+
+function afficher(tRaf) {
+  // Rythme de l'écran, pour comparaison : mises à jour vues si on ne lisait qu'à chaque image.
+  const g = manette();
+  if (g && g.timestamp !== dernierRaf) { dernierRaf = g.timestamp; rafTs.push(tRaf); }
+  while (rafTs.length && tRaf - rafTs[0] > 1000) rafTs.shift();
+
+  const maintenant = performance.now();
+  if (maintenant - debutLectures >= 1000) { lecturesParS = nbLectures * 1000 / (maintenant - debutLectures); nbLectures = 0; debutLectures = maintenant; }
+
+  if (!g) {
+    $("etat").textContent = "Aucune manette détectée : branche-la puis appuie sur un bouton.";
+    $("etat").className = "warn";
+  } else {
+    $("etat").textContent = "Manette détectée";
+    $("etat").className = "ok";
+    $("nom").textContent = g.id;
+    const x = g.axes[0] || 0, y = g.axes[1] || 0;
+    $("point").style.transform = `translate(${x * 53}px, ${y * 53}px)`;
+  }
+
+  // Comme intervalle_rapports_ms() de l'appli : médiane des petits écarts sur 2 s.
+  const recents = changements.filter((t) => maintenant - t <= 2000);
+  const ecarts = [];
+  for (let i = 1; i < recents.length; i++) { const d = recents[i] - recents[i - 1]; if (d > 0.3 && d < 20) ecarts.push(d); }
+  const med = ecarts.length >= 30 ? mediane(ecarts) : null;
+  const derniereS = changements.filter((t) => maintenant - t <= 1000).length;
+
+  $("maj").textContent = g ? derniereS : "—";
+  $("lect").textContent = Math.round(lecturesParS).toLocaleString("fr-FR");
+  $("raf").textContent = g ? rafTs.length + " Hz" : "—";
+  $("vis").textContent = document.visibilityState === "visible" ? "oui" : "non (mesure en pause)";
+
+  if (med) {
+    const hz = 1000 / med;
+    $("hz").textContent = Math.round(hz);
+    $("ms").textContent = med.toFixed(1).replace(".", ",") + " ms";
+    const v = $("verdict");
+    if (hz >= 200) { v.textContent = "Très bien : aussi précis que l'appli Windows avec une manette à ~240 Hz."; v.className = "ok"; }
+    else if (hz >= 110) { v.textContent = "Correct : précision un peu en dessous de l'appli Windows."; v.className = "warn"; }
+    else { v.textContent = "Trop lent pour une analyse fine du speedflip."; v.className = "bad"; }
+  } else {
+    $("hz").textContent = "—"; $("ms").textContent = "—";
+  }
+  requestAnimationFrame(afficher);
+}
+
+canal.port2.postMessage(0);
+requestAnimationFrame(afficher);
+</script>
+</body>
+</html>
