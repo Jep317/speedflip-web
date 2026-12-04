@@ -8,6 +8,17 @@ const JAUGES = [["cancel", "Temps de cancel"], ["saut1", "Appui du 1er saut"], [
 
 export const CATEGORIES = [
   {
+    id: "langue", titre: "Langue", icone: "globe",
+    intro: "Langue de toute l'interface : analyse, conseils, exercices, menus. Language of the whole interface.",
+    groupes: [
+      {
+        titre: "Langue · Language", champs: [
+          { type: "langue", libelle: "Langue de l'interface", aide: "S'applique tout de suite. Aussi : touche L, ou menu « ⋯ › Langue »." },
+        ],
+      },
+    ],
+  },
+  {
     id: "manette", titre: "Manette", icone: "manette",
     intro: "La page lit la manette en lecture seule : rien n'est envoyé au jeu.",
     groupes: [

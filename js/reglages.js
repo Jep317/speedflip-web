@@ -5,6 +5,7 @@
 import * as cfg from "./config.js";
 import * as icones from "./icones.js";
 import { CATEGORIES } from "./reglages_schema.js";
+import * as langue from "./langue.js";
 import { tr } from "./langue.js";
 
 const DEFAUTS = cfg.lireToml(cfg.CONFIG_PAR_DEFAUT);
@@ -139,6 +140,10 @@ export class FenetreParametres {
     icones.poser(this.contenu);
     for (const ligne of this.contenu.querySelectorAll(".reglage[data-s]")) this._brancherReglage(ligne);
     for (const b of this.contenu.querySelectorAll("[data-action]")) this._brancherAction(b);
+    this.contenu.querySelector("#r-langue")?.addEventListener("change", (ev) => {
+      langue.definir(ev.target.value);       // la page et cette fenêtre se retraduisent à l'image suivante
+      langue.sauverChoix(ev.target.value);
+    });
     this._brancherZoneTexte();
   }
 
@@ -167,6 +172,13 @@ export class FenetreParametres {
     // recherche : mots traduits et mots français
     const mots = echapper(sansAccents(`${tr(f.libelle)} ${tr(f.aide || "")} ${f.libelle} ${f.aide || ""} ${f.k || ""}`));
     const libelle = `<div class="libelle"><strong>${echapper(tr(f.libelle))}</strong>${aide}</div>`;
+    if (f.type === "langue") {
+      // Pas une clé du fichier de configuration : choix gardé à part (aussi à l'ouverture de la page et touche L).
+      const options = langue.LANGUES.map(([code, nom]) =>
+        `<option value="${code}"${code === langue.actuelle() ? " selected" : ""}>${echapper(nom)}</option>`).join("");
+      return `<div class="reglage" data-mots="${mots} langue language"><label class="libelle" for="r-langue">`
+        + `<strong>${echapper(tr(f.libelle))}</strong>${aide}</label><div class="controle"><select id="r-langue">${options}</select></div></div>`;
+    }
     if (f.type === "action") {
       return `<div class="reglage" data-mots="${mots}">${libelle}<div class="controle">
         <button class="bouton${f.danger ? " danger" : ""}" data-action="${f.action}">${echapper(tr(f.bouton))}</button></div></div>`;
