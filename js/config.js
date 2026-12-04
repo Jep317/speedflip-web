@@ -438,3 +438,47 @@ export function charger(texte = undefined) {
     return { conf: defauts, erreur: `Erreur dans la configuration : ${e.message} — valeurs par défaut utilisées.` };
   }
 }
+
+/** Valeur écrite comme dans le fichier (lisible par lireToml). */
+export function formaterValeur(v) {
+  if (typeof v === "number") return Number.isInteger(v) ? String(v) : String(Math.round(v * 1e6) / 1e6);
+  return JSON.stringify(v).replace(/,/g, ", ");
+}
+
+/**
+ * Change une seule valeur dans le texte TOML, en gardant tout le reste (commentaires, ordre).
+ * La clé est ajoutée à la fin de sa section (créée si besoin) si elle n'y est pas.
+ */
+export function definirValeur(texte, section, cle, valeur) {
+  const lignes = texte.split(/\r?\n/);
+  const val = formaterValeur(valeur);
+  let dans = false;
+  let finSection = -1;
+  for (let i = 0; i < lignes.length; i++) {
+    const nette = sansCommentaire(lignes[i]).trim();
+    const s = nette.match(/^\[([A-Za-z0-9_.-]+)\]$/);
+    if (s) {
+      if (dans) break;
+      dans = s[1] === section;
+      if (dans) finSection = i;
+      continue;
+    }
+    if (!dans) continue;
+    if (nette) finSection = i;
+    const kv = lignes[i].match(/^(\s*)([A-Za-z0-9_-]+)(\s*=\s*)/);
+    if (kv && kv[2] === cle) {
+      const brute = lignes[i];
+      const sansCom = sansCommentaire(brute);
+      const commentaire = brute.slice(sansCom.length);
+      const espace = commentaire ? (sansCom.match(/\s*$/)[0] || " ") : "";
+      lignes[i] = `${kv[1]}${cle}${kv[3]}${val}${espace}${commentaire}`;
+      return lignes.join("\n");
+    }
+  }
+  if (finSection >= 0) {
+    lignes.splice(finSection + 1, 0, `${cle} = ${val}`);
+    return lignes.join("\n");
+  }
+  const fin = texte.endsWith("\n") || texte === "" ? "" : "\n";
+  return `${texte}${fin}\n[${section}]\n${cle} = ${val}\n`;
+}

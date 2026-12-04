@@ -1,4 +1,4 @@
-// Point d'entrée : canvas plein écran, boucle d'affichage, clavier / souris, réglages.
+// Point d'entrée : barre d'application (interface.js), canvas, boucle d'affichage, clavier / souris.
 
 import * as cfg from "./config.js";
 import * as sauvegarde from "./sauvegarde.js";
@@ -6,19 +6,22 @@ import { Application, chargerEtat } from "./app.js";
 import { SourceManette } from "./entrees.js";
 import { Polices } from "./theme.js";
 import { activerAudio } from "./exercices/son.js";
+import { Interface } from "./interface.js";
+import * as panneau from "./panneau.js";
 import { versionComplete } from "./version.js";
 
 const LARGEUR_MIN = 1000;
 const HAUTEUR_MIN = 640;
 
 const canvas = document.getElementById("ecran");
+const scene = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
 const polices = new Polices(ctx);
 let echelle = 1;
 let logique = [LARGEUR_MIN, HAUTEUR_MIN];
 
 function redimensionner() {
-  const l = window.innerWidth, h = window.innerHeight;
+  const l = Math.max(1, scene.clientWidth), h = Math.max(1, scene.clientHeight);
   // Fenêtre plus petite que 1000 × 640 : tout est réduit (comme la taille minimale de l'appli Windows),
   // en gardant toute la surface de la fenêtre.
   echelle = Math.min(1, l / LARGEUR_MIN, h / HAUTEUR_MIN);
@@ -44,27 +47,37 @@ async function demarrer() {
   const app = new Application(conf, source, chargerEtat().mode_match);
   if (erreur) app.dire(erreur, 12);
 
-  redimensionner();
-  window.addEventListener("resize", redimensionner);
+  panneau.options.pied = false;
+  const basculerPleinEcran = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.().catch(() => app.dire("Plein écran refusé par le navigateur."));
+  };
+  const ui = new Interface(app, { pleinEcran: basculerPleinEcran });
 
-  // --- clavier ---
+  redimensionner();
+  new ResizeObserver(redimensionner).observe(scene);
+
+  // --- clavier : tous les raccourcis de l'appli Windows restent actifs ---
   const TOUCHES_PAGE = new Set([" ", "tab", "arrowleft", "arrowright", "arrowup", "arrowdown", "backspace"]);
   window.addEventListener("keydown", (ev) => {
     activerAudio();
-    if (document.getElementById("reglages").open) return;
+    if (ui.dialogueOuvert() || ui.menuOuvert()) return;
+    const cible = ev.target;
+    if (cible instanceof HTMLElement && cible.closest("input, select, textarea")) return;
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
-    const key = ev.key === "Enter" ? "enter" : ev.key.length === 1 ? ev.key.toLowerCase() : ev.key.toLowerCase();
+    const key = ev.key === "Enter" ? "enter" : ev.key.toLowerCase();
     if (TOUCHES_PAGE.has(key)) ev.preventDefault();
     if (ev.repeat && !key.startsWith("arrow")) return;
-    if (key === "t" && app.ecran_touches === null) {
-      if (document.fullscreenElement) document.exitFullscreen();
-      else document.documentElement.requestFullscreen?.().catch(() => app.dire("Plein écran refusé par le navigateur."));
-      return;
-    }
-    if (key === "v" && app.ecran_touches === null) {
-      ev.preventDefault();
-      ouvrirReglages(app);
-      return;
+    if (app.ecran_touches === null) {
+      if (key === "t") return basculerPleinEcran();
+      if (key === "v") {
+        ev.preventDefault();
+        return ui.parametres.ouvrir();
+      }
+      if (key === "?" || key === "f1") {
+        ev.preventDefault();
+        return ui.ouvrirRaccourcis();
+      }
     }
     app.touche(key);
   });
@@ -79,26 +92,13 @@ async function demarrer() {
     else app.clic(pos);
   });
   canvas.addEventListener("mousemove", (ev) => { app.souris = versLogique(ev); });
+  document.addEventListener("mousedown", activerAudio);
 
   // --- import des sessions de l'appli Windows (glisser-déposer des .jsonl) ---
   window.addEventListener("dragover", (ev) => ev.preventDefault());
-  window.addEventListener("drop", async (ev) => {
+  window.addEventListener("drop", (ev) => {
     ev.preventDefault();
-    const fichiers = [...(ev.dataTransfer?.files || [])].filter((f) => f.name.toLowerCase().endsWith(".jsonl"));
-    if (!fichiers.length) {
-      app.dire("Glisse des fichiers .jsonl (dossier sessions de l'appli Windows).");
-      return;
-    }
-    let n = 0, s = 0, deja = 0;
-    for (const f of fichiers) {
-      const r = sauvegarde.importer(f.name, await f.text());
-      if (r.deja) deja++;
-      else { s++; n += r.n; }
-    }
-    app.dire(`Import : ${s} session${s > 1 ? "s" : ""}, ${n} tentative${n > 1 ? "s" : ""}` + (deja ? ` (${deja} déjà présente${deja > 1 ? "s" : ""})` : "") + ".", 6);
-    app.changerOnglet("session");
-    app.vue_historique = true;
-    app.vue_rapport = false;
+    ui.importer([...(ev.dataTransfer?.files || [])]);
   });
 
   // --- boucle ---
@@ -106,6 +106,7 @@ async function demarrer() {
     try {
       app.mettreAJour();
       app.dessiner(ctx, polices, logique[0], logique[1]);
+      ui.maj();
       if (app.export_demande) {
         app.export_demande = false;
         exporterImage(app);
@@ -135,34 +136,6 @@ function exporterImage(app) {
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     app.dire(`Image téléchargée : ${nom}`);
   }, "image/png");
-}
-
-function ouvrirReglages(app) {
-  const dlg = document.getElementById("reglages");
-  const zone = document.getElementById("texte-config");
-  const msg = document.getElementById("message-config");
-  zone.value = cfg.texteUtilisateur() || cfg.CONFIG_PAR_DEFAUT;
-  msg.textContent = "";
-  document.getElementById("btn-enregistrer").onclick = () => {
-    const { erreur } = cfg.charger(zone.value);
-    if (erreur) {
-      msg.textContent = erreur.replace(" — valeurs par défaut utilisées.", "");
-      msg.className = "erreur";
-      return;
-    }
-    cfg.sauverTexte(zone.value);
-    location.reload();
-  };
-  document.getElementById("btn-defaut").onclick = () => {
-    if (!confirm("Remettre toute la configuration aux valeurs par défaut ?")) return;
-    cfg.sauverTexte(null);
-    location.reload();
-  };
-  document.getElementById("btn-fermer").onclick = () => dlg.close();
-  dlg.showModal();
-  zone.setSelectionRange(0, 0);
-  zone.scrollTop = 0;
-  app.dire("Réglages : la page se recharge pour appliquer (la série en cours repart de zéro).", 6);
 }
 
 function afficherErreur(e) {

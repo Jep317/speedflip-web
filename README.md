@@ -13,9 +13,10 @@ Analyseur de speedflip Rocket League, dans le navigateur. Version web de l'appli
 - Les sessions de l'appli Windows (`%APPDATA%\SpeedflipAnalyzer\sessions\*.jsonl`) peuvent être
   importées : glisse les fichiers sur la page.
 
-Touches : [Tab] onglet suivant · [K] 3-2-1-GO · [R] ralenti · [←/→] revoir · [M] mode match ·
-[F] fin de match · [H] historique · [N] nouvelle série · [G] fantôme · [O] objectif ·
-[C] touches de la manette · [D] vue brute · [P] image · [T] plein écran · [V] réglages.
+Tout se fait à la souris : onglets et mode Entraînement / Match en haut, boutons de l'onglet
+juste en dessous (revoir, ralenti, 3-2-1-GO, fantôme, objectif, fin de match…), fenêtre
+**Paramètres** (roue dentée) avec recherche, appliquée en direct. Les raccourcis clavier de
+l'appli Windows marchent toujours : [?] pour la liste.
 
 Test de fréquence de la manette : https://jep317.github.io/speedflip-web/test-frequence.html
 

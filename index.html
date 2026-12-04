@@ -5,41 +5,140 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Analyseur de speedflip</title>
 <meta name="description" content="Analyseur de speedflip Rocket League dans le navigateur : lecture de la manette, score, conseils, exercices.">
-<style>
-  html, body { margin: 0; height: 100%; background: rgb(16, 18, 24); overflow: hidden; }
-  canvas { display: block; }
-  dialog { background: rgb(26, 29, 38); color: rgb(225, 228, 235); border: 1px solid rgb(58, 63, 78); border-radius: 12px;
-           width: min(900px, 92vw); padding: 20px; font: 15px "Segoe UI", Arial, sans-serif; }
-  dialog::backdrop { background: rgba(10, 12, 18, 0.7); }
-  dialog h2 { margin: 0 0 6px; font-size: 20px; }
-  dialog p { margin: 0 0 10px; color: rgb(140, 146, 160); }
-  textarea { width: 100%; height: 60vh; box-sizing: border-box; background: rgb(16, 18, 24); color: rgb(225, 228, 235);
-             border: 1px solid rgb(58, 63, 78); border-radius: 8px; padding: 10px; font: 13px Consolas, "Courier New", monospace; }
-  .boutons { display: flex; gap: 10px; margin-top: 12px; align-items: center; }
-  button { background: rgb(16, 18, 24); color: rgb(225, 228, 235); border: 2px solid rgb(58, 63, 78); border-radius: 8px;
-           padding: 8px 16px; font: bold 14px "Segoe UI", Arial, sans-serif; cursor: pointer; }
-  button:hover { background: rgb(58, 63, 78); }
-  button.principal { border-color: rgb(80, 200, 120); }
-  #message-config { flex: 1; text-align: right; }
-  .erreur { color: rgb(235, 80, 80); }
-  #plantage { position: fixed; inset: 20px; background: rgb(26, 29, 38); color: rgb(235, 80, 80); padding: 20px;
-              border-radius: 12px; font: 15px "Segoe UI", Arial, sans-serif; overflow: auto; }
-  #plantage pre { color: rgb(225, 228, 235); white-space: pre-wrap; }
-</style>
+<link rel="stylesheet" href="css/interface.css">
 </head>
 <body>
-<canvas id="ecran"></canvas>
+<div id="appli">
+  <header class="barre" id="barre">
+    <div class="marque" title="Analyseur de speedflip">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".45"/><path d="M12 12 L7.5 4.5" stroke="rgb(80,200,120)" stroke-width="2.4" stroke-linecap="round"/><path d="M12 12 L8.5 19" stroke="rgb(255,110,170)" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="2.5 2.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>
+      <span>Speedflip</span>
+    </div>
+    <nav class="onglets" role="tablist" aria-label="Écrans">
+      <button role="tab" data-onglet="tentative" title="Tentative · Tab pour passer à l'onglet suivant">Tentative</button>
+      <button role="tab" data-onglet="session" title="Session · Tab pour passer à l'onglet suivant">Session</button>
+      <button role="tab" data-onglet="exercices" title="Exercices · Tab pour passer à l'onglet suivant">Exercices</button>
+    </nav>
+    <div class="espace"></div>
+    <div class="segment mode" role="radiogroup" aria-label="Mode" title="Entraînement : tout 2e saut est une tentative. Match : seuls les sauts qui ressemblent à un speedflip comptent. (M)">
+      <button role="radio" data-mode="entrainement">Entraînement</button>
+      <button role="radio" data-mode="match">Match</button>
+    </div>
+    <button class="pastille-manette" id="etat-manette" title="Manette">
+      <span class="point"></span><span class="nom">Manette</span><span class="freq"></span>
+    </button>
+    <button class="icone" id="btn-plein-ecran" title="Plein écran (T)" aria-label="Plein écran" data-icone="agrandir"></button>
+    <button class="icone" id="btn-parametres" title="Paramètres (V)" aria-label="Paramètres" data-icone="engrenage"></button>
+    <div class="menu-ancre">
+      <button class="icone" id="btn-menu" title="Plus d'options" aria-label="Plus d'options" aria-haspopup="menu" data-icone="plus"></button>
+      <div class="menu" id="menu" role="menu" hidden>
+        <button role="menuitem" data-action="touches"><i data-icone="manette"></i>Touches de la manette<kbd>C</kbd></button>
+        <button role="menuitem" data-action="vue_brute"><i data-icone="radar"></i>Vue brute (diagnostic)<kbd>D</kbd></button>
+        <hr>
+        <button role="menuitem" data-action="image"><i data-icone="image"></i>Télécharger l'image<kbd>P</kbd></button>
+        <button role="menuitem" data-action="importer"><i data-icone="importer"></i>Importer des sessions…</button>
+        <button role="menuitem" data-action="frequence"><i data-icone="chrono"></i>Tester la fréquence de la manette<i data-icone="externe" class="droite"></i></button>
+        <hr>
+        <button role="menuitem" data-action="raccourcis"><i data-icone="clavier"></i>Raccourcis clavier<kbd>?</kbd></button>
+        <div class="version" id="version-menu"></div>
+      </div>
+    </div>
+  </header>
 
-<dialog id="reglages">
-  <h2>Réglages (configuration)</h2>
-  <p>Mêmes réglages que le fichier config.toml de l'appli Windows. Gardés dans ce navigateur.
-     Après « Enregistrer », la page se recharge pour les appliquer.</p>
-  <textarea id="texte-config" spellcheck="false"></textarea>
-  <div class="boutons">
-    <button id="btn-enregistrer" class="principal">Enregistrer et appliquer</button>
-    <button id="btn-defaut">Valeurs par défaut</button>
-    <button id="btn-fermer">Fermer</button>
-    <span id="message-config"></span>
+  <div class="outils" id="outils">
+    <div class="groupe" data-pour="tentative">
+      <div class="lot">
+        <button class="icone" data-cmd="precedente" title="Tentative précédente (←)" aria-label="Tentative précédente" data-icone="gauche"></button>
+        <button class="icone" data-cmd="suivante" title="Tentative suivante (→)" aria-label="Tentative suivante" data-icone="droite"></button>
+        <button data-cmd="direct" title="Revenir au direct (Espace)"><i class="direct"></i>Direct</button>
+      </div>
+      <span class="sep"></span>
+      <button data-cmd="ralenti" title="Revoir au ralenti (R) · ←/→ pas à pas"><i data-icone="ralenti"></i>Ralenti</button>
+      <button data-cmd="compte" title="Compte à rebours de kickoff (K)"><i data-icone="chrono"></i>3-2-1-GO</button>
+      <span class="sep"></span>
+      <button data-cmd="fantome" title="Fantôme de la meilleure tentative (G)"><i data-icone="fantome"></i>Fantôme</button>
+      <button data-cmd="objectif" title="Objectif de réussites d'affilée (O)"><i data-icone="cible"></i>Objectif</button>
+      <span class="sep"></span>
+      <button data-cmd="fin_match" data-si="match" title="Terminer le match et voir le rapport (F)"><i data-icone="drapeau"></i>Fin de match</button>
+      <button data-cmd="nouvelle_serie" title="Repartir de zéro pour la série (N)"><i data-icone="nouveau"></i>Nouvelle série</button>
+    </div>
+    <div class="groupe" data-pour="session">
+      <div class="segment" role="radiogroup" aria-label="Vue de la session">
+        <button role="radio" data-vue="serie">Série en cours</button>
+        <button role="radio" data-vue="historique" title="Sessions enregistrées (H)">Historique</button>
+        <button role="radio" data-vue="rapport" title="Rapport du dernier match">Rapport de match</button>
+      </div>
+      <button data-cmd="ouvrir_session" data-si="historique" title="Revoir la session sélectionnée (Entrée, ou double-clic)"><i data-icone="lecture"></i>Revoir la session</button>
+      <button data-cmd="revoir_kickoffs" data-si="rapport" title="Revoir les kickoffs du match (Entrée)"><i data-icone="lecture"></i>Revoir les kickoffs</button>
+      <span class="sep"></span>
+      <button data-cmd="fin_match" data-si="match" title="Terminer le match et voir le rapport (F)"><i data-icone="drapeau"></i>Fin de match</button>
+      <button data-cmd="nouvelle_serie" title="Repartir de zéro pour la série (N)"><i data-icone="nouveau"></i>Nouvelle série</button>
+      <button data-cmd="importer" title="Importer des sessions de l'appli Windows (.jsonl)"><i data-icone="importer"></i>Importer…</button>
+    </div>
+    <div class="groupe" data-pour="exercices">
+      <button data-cmd="retour_choix" data-si="exercice" title="Revenir au choix des exercices (Retour arrière, ou bouton Back de la manette)"><i data-icone="gauche"></i>Choix des exercices</button>
+      <button data-cmd="mode_avance" title="Le flip est bon s'il part dans la zone, sans arrêt du stick (Y)"><i data-icone="eclair"></i>Mode avancé</button>
+    </div>
+    <div class="etat" id="etat" aria-live="polite"></div>
+  </div>
+
+  <main id="scene"><canvas id="ecran"></canvas></main>
+</div>
+
+<input type="file" id="fichiers-import" accept=".jsonl" multiple hidden>
+
+<dialog id="parametres" class="fenetre parametres" aria-labelledby="titre-parametres">
+  <div class="entete">
+    <h2 id="titre-parametres">Paramètres</h2>
+    <label class="recherche"><i data-icone="loupe"></i><input type="search" id="recherche-parametres" placeholder="Rechercher un réglage" autocomplete="off"></label>
+    <button class="icone fermer" data-fermer title="Fermer (Échap)" aria-label="Fermer" data-icone="croix"></button>
+  </div>
+  <div class="corps">
+    <nav class="categories" id="categories"></nav>
+    <div class="contenu" id="contenu-parametres"></div>
+  </div>
+  <div class="pied">
+    <span class="info"><i data-icone="coche"></i>Les changements s'appliquent tout de suite et restent dans ce navigateur.</span>
+    <span class="enregistre" id="enregistre">Enregistré</span>
+  </div>
+</dialog>
+
+<dialog id="raccourcis" class="fenetre petite" aria-labelledby="titre-raccourcis">
+  <div class="entete">
+    <h2 id="titre-raccourcis">Raccourcis clavier</h2>
+    <button class="icone fermer" data-fermer title="Fermer (Échap)" aria-label="Fermer" data-icone="croix"></button>
+  </div>
+  <div class="raccourcis">
+    <section><h3>Partout</h3><dl>
+      <dt><kbd>Tab</kbd></dt><dd>Onglet suivant (aussi bouton Back de la manette)</dd>
+      <dt><kbd>M</kbd></dt><dd>Entraînement / Match</dd>
+      <dt><kbd>N</kbd></dt><dd>Nouvelle série</dd>
+      <dt><kbd>H</kbd></dt><dd>Historique des sessions</dd>
+      <dt><kbd>F</kbd></dt><dd>Fin de match (rapport)</dd>
+      <dt><kbd>P</kbd></dt><dd>Télécharger l'image</dd>
+      <dt><kbd>T</kbd></dt><dd>Plein écran</dd>
+      <dt><kbd>V</kbd></dt><dd>Paramètres</dd>
+      <dt><kbd>C</kbd></dt><dd>Touches de la manette</dd>
+      <dt><kbd>D</kbd></dt><dd>Vue brute (diagnostic)</dd>
+      <dt><kbd>?</kbd></dt><dd>Cette aide</dd>
+    </dl></section>
+    <section><h3>Tentative</h3><dl>
+      <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Revoir les tentatives (pas à pas au ralenti)</dd>
+      <dt><kbd>Espace</kbd></dt><dd>Revenir au direct</dd>
+      <dt><kbd>R</kbd></dt><dd>Ralenti (lecture / pause)</dd>
+      <dt><kbd>K</kbd></dt><dd>Compte à rebours 3-2-1-GO</dd>
+      <dt><kbd>G</kbd></dt><dd>Fantôme</dd>
+      <dt><kbd>O</kbd></dt><dd>Objectif</dd>
+    </dl>
+    <h3>Session</h3><dl>
+      <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Choisir une session (historique)</dd>
+      <dt><kbd>Entrée</kbd></dt><dd>Revoir la session / les kickoffs</dd>
+    </dl>
+    <h3>Exercices</h3><dl>
+      <dt><kbd>1</kbd>…<kbd>4</kbd></dt><dd>Ouvrir un exercice</dd>
+      <dt><kbd>Y</kbd></dt><dd>Mode avancé</dd>
+      <dt><kbd>⌫</kbd></dt><dd>Retour au choix</dd>
+    </dl></section>
   </div>
 </dialog>
 

@@ -21,6 +21,7 @@ import { EcranAssignation } from "./ecran_touches.js";
 import { ModeExercices } from "./exercices/mode.js";
 import { FOND, JAUNE, LIGNE, PANNEAU, ROUGE, TEXTE, TEXTE_DOUX, VERT, Rect, draw, texte } from "./theme.js";
 import { versionComplete } from "./version.js";
+import { Sons } from "./exercices/son.js";
 import { fx, sx } from "./outils.js";
 
 const ONGLETS = [["tentative", "Tentative"], ["session", "Session"], ["exercices", "Exercices"]];
@@ -86,6 +87,8 @@ export class Application {
     this._mesure_intervalle_t = 0;
     this.souris = [-1, -1];
     this.plein_ecran = false;
+    // true : onglets et messages affichés par la barre HTML (interface.js), pas dans le canvas.
+    this.barre_externe = false;
     if (this.assignation === null) this.ouvrirAssignation();
   }
 
@@ -324,7 +327,7 @@ export class Application {
     const largeurInfo = Math.max(340, Math.trunc(l * 0.33));
     const zone = new Rect(marge, marge, l - largeurInfo - 3 * marge, h - 2 * marge);
     const cote = new Rect(zone.right + marge, marge, largeurInfo, h - 2 * marge);
-    const hOnglets = this._onglets(ctx, zone, polices);
+    const hOnglets = this.barre_externe ? -8 : this._onglets(ctx, zone, polices);
     const gauche = new Rect(zone.left, zone.top + hOnglets + 8, zone.width, zone.height - hOnglets - 8);
     if (this.onglet === "session" && this.vue_rapport && this.rapport !== null) {
       vueRapport.dessiner(ctx, gauche, this.conf, polices, this.rapport);
@@ -414,20 +417,8 @@ export class Application {
     return null;
   }
 
-  _onglets(ctx, zone, polices) {
-    const p = polices.get(Math.max(15, Math.floor(zone.height / 40)), true);
-    const h = p.get_linesize() + 12;
-    let x = zone.left;
-    this._onglets_rects = {};
-    for (const [cle, lib] of ONGLETS) {
-      const r = new Rect(x, zone.top, p.size(lib)[0] + 32, h);
-      const actif = this.onglet === cle;
-      draw.rect(ctx, actif ? PANNEAU : FOND, r, 0, 10);
-      if (!actif) draw.rect(ctx, LIGNE, r, 1, 10);
-      texte(ctx, p, lib, actif ? TEXTE : TEXTE_DOUX, r.center, "center");
-      this._onglets_rects[cle] = r;
-      x = r.right + 8;
-    }
+  /** Ligne d'état : [texte, couleur] (série, revue, ralenti, compte à rebours, message…). */
+  etatBarre() {
     const n = this.serie().length;
     let info = `Série en cours : ${n} tentative${n > 1 ? "s" : ""}`;
     let coul = TEXTE_DOUX;
@@ -445,6 +436,43 @@ export class Application {
       else this.message = null;
     }
     if (this.enregistreur.erreur) [info, coul] = [this.enregistreur.erreur, ROUGE];
+    return [info, coul];
+  }
+
+  /** Nouvelle configuration appliquée sans recharger la page (fenêtre Paramètres). */
+  appliquerConf(nouvelle) {
+    remplacer(this.conf, nouvelle);
+    const saut = this._sautTenu();
+    this.detecteur = new Detecteur(this.conf);
+    this.detecteur._saut_precedent = saut;
+    const compteActif = this.compte.actif;
+    this.compte.arreter();
+    this.compte = new CompteARebours(this.conf);
+    if (compteActif && this.onglet === "tentative") this.compte.basculer(maintenant());
+    this.exercices.sons = new Sons(this.conf);
+    this.enregistreur.actif = Boolean(this.conf.sauvegarde?.actif ?? true);
+    this.catalogue._cache.clear();
+    // Les tentatives de la série sont réanalysées avec les nouveaux seuils.
+    for (const t of this.historique) classer(t, this.conf);
+    this._bilan_cle = null;
+    if (this.ralenti !== null) this.ralenti.vitesse = this.conf.entrainement.vitesse_ralenti;
+  }
+
+  _onglets(ctx, zone, polices) {
+    const p = polices.get(Math.max(15, Math.floor(zone.height / 40)), true);
+    const h = p.get_linesize() + 12;
+    let x = zone.left;
+    this._onglets_rects = {};
+    for (const [cle, lib] of ONGLETS) {
+      const r = new Rect(x, zone.top, p.size(lib)[0] + 32, h);
+      const actif = this.onglet === cle;
+      draw.rect(ctx, actif ? PANNEAU : FOND, r, 0, 10);
+      if (!actif) draw.rect(ctx, LIGNE, r, 1, 10);
+      texte(ctx, p, lib, actif ? TEXTE : TEXTE_DOUX, r.center, "center");
+      this._onglets_rects[cle] = r;
+      x = r.right + 8;
+    }
+    const [info, coul] = this.etatBarre();
     const dispo = zone.right - 4 - (x + 8);
     let taille = Math.max(13, Math.floor(zone.height / 50));
     while (taille > 10 && polices.get(taille).size(info)[0] > dispo) taille -= 1;
@@ -563,6 +591,17 @@ export class Application {
       if (this.mode_match && this.affichee !== null && !this.affichee.candidat) {
         this.affichee = this.derniere_comptee !== null && this.derniere_comptee.candidat ? this.derniere_comptee : null;
       }
+    }
+  }
+}
+
+/** Copie en place (les modules gardent une référence vers le même objet de configuration). */
+function remplacer(cible, source) {
+  for (const [k, v] of Object.entries(source)) {
+    if (v && typeof v === "object" && !Array.isArray(v) && cible[k] && typeof cible[k] === "object" && !Array.isArray(cible[k])) {
+      remplacer(cible[k], v);
+    } else {
+      cible[k] = v;
     }
   }
 }

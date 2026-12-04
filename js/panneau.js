@@ -9,6 +9,9 @@ export const COULEUR_NIVEAU = { [BON]: VERT, [MOYEN]: ORANGE, [MAUVAIS]: ROUGE, 
 const GRIS_IGNORE = [95, 100, 115];
 const COURT = { "Speedflip partiel": "partiel", "Flip diagonal": "diagonal" };
 
+/** pied : lignes de raccourcis en bas du panneau (false quand la barre HTML les remplace). */
+export const options = { pied: true };
+
 export function couleurScore(score) {
   return score >= 80 ? VERT : score >= 50 ? ORANGE : ROUGE;
 }
@@ -26,7 +29,9 @@ export function dessiner(ctx, rect, info, polices, conf, dernier, tentative, ana
     texte(ctx, p, "Lecture manette impossible dans ce navigateur (utilise Chrome ou Edge)", ROUGE, [x, y]);
     return;
   }
-  if (info.connectee) {
+  if (info.connectee && !options.pied) {
+    // Barre HTML : manette, fréquence et mode y sont déjà affichés.
+  } else if (info.connectee) {
     texte(ctx, p, info.nom, VERT, [x, y]);
     y += ls;
     const freq = intervalleMs ? `manette ≈ ${fx(1000 / intervalleMs)} Hz (${fx(intervalleMs, 1)} ms)` : "manette : bouge le stick pour mesurer";
@@ -34,9 +39,9 @@ export function dessiner(ctx, rect, info, polices, conf, dernier, tentative, ana
   } else {
     texte(ctx, p, "Aucune manette — branche-la et appuie sur un bouton.", ORANGE, [x, y]);
   }
-  y += ls;
-  texte(ctx, p, "Mode : " + (modeMatch ? "MATCH (seuls les speedflips comptent)" : "entraînement"), modeMatch ? JAUNE : TEXTE_DOUX, [x, y]);
-  y += ls + 6;
+  if (options.pied || !info.connectee) y += ls;
+  if (options.pied) texte(ctx, p, "Mode : " + (modeMatch ? "MATCH (seuls les speedflips comptent)" : "entraînement"), modeMatch ? JAUNE : TEXTE_DOUX, [x, y]);
+  y += options.pied ? ls + 6 : 0;
 
   if (info.connectee && dernier !== null) {
     let xp = x;
@@ -55,10 +60,11 @@ export function dessiner(ctx, rect, info, polices, conf, dernier, tentative, ana
   else if (contenu !== null) contenu(ctx, rect, x, y, pTitre, p);
   else {
     y = dessinerTentative(ctx, rect, x, y, tentative, analyse, polices, pTitre, p);
-    const hPied = 5 * polices.get(Math.max(12, Math.floor(rect.height / 54))).get_linesize() + 14;
+    const hPied = !options.pied ? 8 : 5 * polices.get(Math.max(12, Math.floor(rect.height / 54))).get_linesize() + 14;
     liste(ctx, rect, x, y, historique, pTitre, p, modeMatch, rect.bottom - hPied);
   }
 
+  if (!options.pied) return;
   const etat = pleinEcran ? "oui" : "non";
   const pPied = polices.get(Math.max(12, Math.floor(rect.height / 54)));
   let yb = rect.bottom - 8;
