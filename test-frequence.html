@@ -28,40 +28,40 @@
 </head>
 <body>
 <main>
-  <h1>Test de fréquence manette</h1>
-  <p class="sous">Mesure combien de fois par seconde ce navigateur reçoit l'état de ta manette. Rien n'est installé, rien n'est envoyé : tout se passe dans cette page.</p>
+  <h1 data-tr>Test de fréquence manette</h1>
+  <p class="sous" data-tr>Mesure combien de fois par seconde ce navigateur reçoit l'état de ta manette. Rien n'est installé, rien n'est envoyé : tout se passe dans cette page.</p>
 
   <div class="panneau">
-    <div id="etat">Branche ta manette puis appuie sur un bouton…</div>
+    <div id="etat" data-tr>Branche ta manette puis appuie sur un bouton…</div>
     <div id="nom" class="note"></div>
   </div>
 
   <div class="panneau flex">
     <div>
-      <div class="note">Fréquence réelle de la manette</div>
+      <div class="note" data-tr>Fréquence réelle de la manette</div>
       <div class="grand"><span id="hz">—</span><span class="unite">Hz</span></div>
-      <div id="verdict" class="note">Fais tourner le stick gauche en continu pendant quelques secondes.</div>
+      <div id="verdict" class="note" data-tr>Fais tourner le stick gauche en continu pendant quelques secondes.</div>
     </div>
     <div class="stick"><div class="point" id="point"></div></div>
   </div>
 
   <div class="panneau">
-    <div class="ligne"><span>Intervalle médian entre deux mises à jour</span><span id="ms">—</span></div>
-    <div class="ligne"><span>Mises à jour reçues (dernière seconde)</span><span id="maj">—</span></div>
-    <div class="ligne"><span>Lectures faites par la page (par seconde)</span><span id="lect">—</span></div>
-    <div class="ligne"><span>Fréquence si on lisait au rythme de l'écran</span><span id="raf">—</span></div>
-    <div class="ligne"><span>Page visible</span><span id="vis">—</span></div>
+    <div class="ligne"><span data-tr>Intervalle médian entre deux mises à jour</span><span id="ms">—</span></div>
+    <div class="ligne"><span data-tr>Mises à jour reçues (dernière seconde)</span><span id="maj">—</span></div>
+    <div class="ligne"><span data-tr>Lectures faites par la page (par seconde)</span><span id="lect">—</span></div>
+    <div class="ligne"><span data-tr>Fréquence si on lisait au rythme de l'écran</span><span id="raf">—</span></div>
+    <div class="ligne"><span data-tr>Page visible</span><span id="vis">—</span></div>
   </div>
 
   <div class="panneau">
-    <strong>Comment faire le test</strong>
+    <strong data-tr>Comment faire le test</strong>
     <ol>
-      <li>Ouvre cette page dans <b>Chrome</b> ou <b>Edge</b>, sur ton deuxième écran.</li>
-      <li>Fais tourner le stick gauche : le chiffre se stabilise en quelques secondes.</li>
-      <li>Lance Rocket League sur l'autre écran et joue : le chiffre doit rester le même pendant que le jeu a le focus.</li>
-      <li>Compare avec l'analyseur Windows (en haut à droite : « manette ≈ … Hz »).</li>
+      <li data-trh>Ouvre cette page dans <b>Chrome</b> ou <b>Edge</b>, sur ton deuxième écran.</li>
+      <li data-trh>Fais tourner le stick gauche : le chiffre se stabilise en quelques secondes.</li>
+      <li data-trh>Lance Rocket League sur l'autre écran et joue : le chiffre doit rester le même pendant que le jeu a le focus.</li>
+      <li data-trh>Compare avec l'analyseur Windows (en haut à droite : « manette ≈ … Hz »).</li>
     </ol>
-    <p class="note">Si la page est cachée ou réduite, le navigateur la met en pause : la mesure s'arrête.</p>
+    <p class="note" data-tr>Si la page est cachée ou réduite, le navigateur la met en pause : la mesure s'arrête.</p>
   </div>
 </main>
 
@@ -72,6 +72,40 @@
 // processeur, pour ne pas gêner le jeu) et gardent chaque changement, horodaté
 // par gamepad.timestamp (heure de la lecture par Chrome, qui scrute à 250 Hz).
 const $ = (id) => document.getElementById(id);
+// Langue : celle choisie dans l'analyseur (même navigateur), sinon le français.
+let LANGUE = "fr";
+try { if (localStorage.getItem("speedflip_langue") === "en") LANGUE = "en"; } catch { /* rien */ }
+const EN = {
+ "Test de fréquence manette": "Controller polling rate test",
+ "Mesure combien de fois par seconde ce navigateur reçoit l'état de ta manette. Rien n'est installé, rien n'est envoyé : tout se passe dans cette page.": "Measures how many times per second this browser receives your controller's state. Nothing is installed, nothing is sent: everything happens in this page.",
+ "Branche ta manette puis appuie sur un bouton…": "Plug in your controller, then press a button…",
+ "Fréquence réelle de la manette": "Actual controller rate",
+ "Fais tourner le stick gauche en continu pendant quelques secondes.": "Keep rotating the left stick for a few seconds.",
+ "Intervalle médian entre deux mises à jour": "Median interval between two updates",
+ "Mises à jour reçues (dernière seconde)": "Updates received (last second)",
+ "Lectures faites par la page (par seconde)": "Reads made by the page (per second)",
+ "Fréquence si on lisait au rythme de l'écran": "Rate if read at the screen's refresh rate",
+ "Page visible": "Page visible",
+ "Comment faire le test": "How to run the test",
+ "Ouvre cette page dans <b>Chrome</b> ou <b>Edge</b>, sur ton deuxième écran.": "Open this page in <b>Chrome</b> or <b>Edge</b>, on your second screen.",
+ "Fais tourner le stick gauche : le chiffre se stabilise en quelques secondes.": "Rotate the left stick: the number settles within a few seconds.",
+ "Lance Rocket League sur l'autre écran et joue : le chiffre doit rester le même pendant que le jeu a le focus.": "Launch Rocket League on the other screen and play: the number should stay the same while the game has focus.",
+ "Compare avec l'analyseur Windows (en haut à droite : « manette ≈ … Hz »).": "Compare with the Windows analyzer (top right: \"controller ≈ … Hz\").",
+ "Si la page est cachée ou réduite, le navigateur la met en pause : la mesure s'arrête.": "If the page is hidden or minimized, the browser pauses it: the measurement stops.",
+ "oui": "yes",
+ "non (mesure en pause)": "no (measurement paused)",
+ "Aucune manette détectée : branche-la puis appuie sur un bouton.": "No controller detected: plug it in, then press a button.",
+ "Manette détectée": "Controller detected",
+ "Très bien : aussi précis que l'appli Windows avec une manette à ~240 Hz.": "Very good: as precise as the Windows app with a ~240 Hz controller.",
+ "Correct : précision un peu en dessous de l'appli Windows.": "OK: precision a bit below the Windows app.",
+ "Trop lent pour une analyse fine du speedflip.": "Too slow for a fine speedflip analysis.",
+ "Speedflip — test de fréquence manette": "Speedflip — controller polling rate test"
+};
+const T = (s) => (LANGUE === "en" && EN[s] !== undefined ? EN[s] : s);
+document.documentElement.lang = LANGUE;
+document.title = T("Speedflip — test de fréquence manette");
+for (const el of document.querySelectorAll("[data-tr]")) el.textContent = T(el.textContent.replace(/\s+/g, " ").trim());
+for (const el of document.querySelectorAll("[data-trh]")) el.innerHTML = T(el.innerHTML.replace(/\s+/g, " ").trim());
 let index = null;
 let dernierTs = null;
 const changements = [];   // horodatages (ms) des mises à jour reçues
@@ -82,7 +116,7 @@ window.addEventListener("gamepadconnected", (e) => { if (index === null) index =
 window.addEventListener("gamepaddisconnected", (e) => { if (e.gamepad.index === index) { index = null; dernierTs = null; } });
 
 for (let k = 0; k < 4; k++) setTimeout(() => setInterval(lire, 4), k);
-document.addEventListener("visibilitychange", () => { $("vis").textContent = document.visibilityState === "visible" ? "oui" : "non (mesure en pause)"; });
+document.addEventListener("visibilitychange", () => { $("vis").textContent = document.visibilityState === "visible" ? T("oui") : T("non (mesure en pause)"); });
 
 function manette() {
   const liste = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -114,10 +148,10 @@ function afficher(tRaf) {
   if (maintenant - debutLectures >= 1000) { lecturesParS = nbLectures * 1000 / (maintenant - debutLectures); nbLectures = 0; debutLectures = maintenant; }
 
   if (!g) {
-    $("etat").textContent = "Aucune manette détectée : branche-la puis appuie sur un bouton.";
+    $("etat").textContent = T("Aucune manette détectée : branche-la puis appuie sur un bouton.");
     $("etat").className = "warn";
   } else {
-    $("etat").textContent = "Manette détectée";
+    $("etat").textContent = T("Manette détectée");
     $("etat").className = "ok";
     $("nom").textContent = g.id;
     const x = g.axes[0] || 0, y = g.axes[1] || 0;
@@ -132,18 +166,18 @@ function afficher(tRaf) {
   const derniereS = changements.filter((t) => maintenant - t <= 1000).length;
 
   $("maj").textContent = g ? derniereS : "—";
-  $("lect").textContent = Math.round(lecturesParS).toLocaleString("fr-FR");
+  $("lect").textContent = Math.round(lecturesParS).toLocaleString(LANGUE === "en" ? "en-US" : "fr-FR");
   $("raf").textContent = g ? rafTs.length + " Hz" : "—";
-  $("vis").textContent = document.visibilityState === "visible" ? "oui" : "non (mesure en pause)";
+  $("vis").textContent = document.visibilityState === "visible" ? T("oui") : T("non (mesure en pause)");
 
   if (med) {
     const hz = 1000 / med;
     $("hz").textContent = Math.round(hz);
-    $("ms").textContent = med.toFixed(1).replace(".", ",") + " ms";
+    $("ms").textContent = (LANGUE === "en" ? med.toFixed(1) : med.toFixed(1).replace(".", ",")) + " ms";
     const v = $("verdict");
-    if (hz >= 200) { v.textContent = "Très bien : aussi précis que l'appli Windows avec une manette à ~240 Hz."; v.className = "ok"; }
-    else if (hz >= 110) { v.textContent = "Correct : précision un peu en dessous de l'appli Windows."; v.className = "warn"; }
-    else { v.textContent = "Trop lent pour une analyse fine du speedflip."; v.className = "bad"; }
+    if (hz >= 200) { v.textContent = T("Très bien : aussi précis que l'appli Windows avec une manette à ~240 Hz."); v.className = "ok"; }
+    else if (hz >= 110) { v.textContent = T("Correct : précision un peu en dessous de l'appli Windows."); v.className = "warn"; }
+    else { v.textContent = T("Trop lent pour une analyse fine du speedflip."); v.className = "bad"; }
   } else {
     $("hz").textContent = "—"; $("ms").textContent = "—";
   }

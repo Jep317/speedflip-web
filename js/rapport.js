@@ -6,6 +6,7 @@
 import { FORMULE_SCORE } from "./analyse.js";
 import { FLIP, SAUT_SIMPLE } from "./detection.js";
 import { isoLocal } from "./outils.js";
+import { tr } from "./langue.js";
 
 export const ORDRE_RESULTATS = ["Speedflip", "Speedflip partiel", "Flip diagonal", "Double saut", "Sans 2e saut", "Autre flip"];
 export const NB_COMPARAISON = 5;
@@ -18,12 +19,12 @@ export function resultatDe(t) {
 
 /** « Cancel trop tardif (112 ms) : tire… » -> « Cancel trop tardif ». */
 export function categorie(verdict) {
-  return verdict.split(/ \(| :/)[0].trim();
+  return verdict.split(/ \(| ?: /)[0].trim();     // « Late cancel (112 ms): … » aussi
 }
 
 export function conseil(verdict) {
-  const i = verdict.indexOf(" : ");
-  return i >= 0 ? verdict.slice(i + 3) : verdict;
+  const m = / ?: /.exec(verdict);
+  return m ? verdict.slice(m.index + m[0].length) : verdict;
 }
 
 function moyenne(vals) {
@@ -51,7 +52,7 @@ export function construire(kickoffs, conf, dateDe, precedents = []) {
     let cat = null, n = 0;
     for (const [k, v] of defauts) if (v > n) { cat = k; n = v; }      // most_common : 1er à égalité
     const ex = [...analyses].reverse().find((t) => categorie(t.analyse.verdict) === cat);
-    const exemple = ex ? ex.analyse.verdict : "Enchaîne le 2e saut juste après le 1er, stick en diagonale";
+    const exemple = ex ? ex.analyse.verdict : tr("Enchaîne le 2e saut juste après le 1er, stick en diagonale");
     defaut = { texte: cat, n, conseil: conseil(exemple) };
   }
 
@@ -64,7 +65,7 @@ export function construire(kickoffs, conf, dateDe, precedents = []) {
       angle: t.type !== FLIP ? null : Math.round(t.angle2 * 10) / 10,
       cancel_ms: a === null ? null : a.v.cancel_ms ?? null,
       avance_ms: a === null ? null : a.v.avance_cancel_ms ?? null,
-      verdict: a === null ? "Pas de 2e saut (saut simple)" : a.verdict,
+      verdict: a === null ? tr("Pas de 2e saut (saut simple)") : a.verdict,
     };
   };
 

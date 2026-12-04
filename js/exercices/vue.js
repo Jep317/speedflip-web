@@ -7,6 +7,7 @@ import { FOND, JAUNE, LIGNE, ORANGE, PANNEAU, ROUGE, TEXTE, TEXTE_DOUX, VERT, Re
 import * as catalogue from "./catalogue.js";
 import { COLONNES, aideBascule } from "./mode.js";
 import { fx } from "../outils.js";
+import { tr, trf } from "../langue.js";
 
 const COULEUR_NIVEAU = { [BON]: VERT, [MOYEN]: ORANGE, [MAUVAIS]: ROUGE, [INFO]: TEXTE };
 const GRIS_TITRE = [120, 125, 140];
@@ -27,10 +28,10 @@ export function nbLignes(police, chaine, largeur) {
 }
 
 export function resumeStats(d) {
-  if (d.essais === 0) return "Pas encore essayé";
-  let txt = `${d.reussites}/${d.essais} réussis · record : ${d.meilleure_serie} d'affilée`;
-  if (d.niveau_max > 1) txt += ` · niveau ${d.niveau_max}`;
-  if (d.meilleur_score !== null) txt += ` · meilleur score ${fx(d.meilleur_score)}`;
+  if (d.essais === 0) return tr("Pas encore essayé");
+  let txt = trf("{r}/{e} réussis · record : {s} d'affilée", { r: d.reussites, e: d.essais, s: d.meilleure_serie });
+  if (d.niveau_max > 1) txt += " · " + trf("niveau {n}", { n: d.niveau_max });
+  if (d.meilleur_score !== null) txt += " · " + trf("meilleur score {s}", { s: fx(d.meilleur_score) });
   return txt;
 }
 
@@ -42,7 +43,7 @@ export function dessiner(ctx, rect, conf, polices, mode, dernier, trainee, maint
 
 export function boutonAvance(ctx, police, mode, droite, centreY) {
   const actif = mode.avance;
-  const lib = actif ? "Mode avancé : OUI  [Y]" : "Mode avancé : non  [Y]";
+  const lib = actif ? tr("Mode avancé : OUI  [Y]") : tr("Mode avancé : non  [Y]");
   const larg = police.size(lib)[0] + 28, haut = police.get_linesize() + 10;
   const r = new Rect(droite - larg, centreY - Math.floor(haut / 2), larg, haut);
   draw.rect(ctx, actif ? ORANGE : PANNEAU, r, 0, Math.floor(haut / 2));
@@ -73,10 +74,10 @@ function choix(ctx, rect, polices, mode) {
   mode.rect_retour = null;
   const pTitre = polices.get(Math.max(20, Math.floor(rect.height / 24)), true);
   const p = polices.get(Math.max(14, Math.floor(rect.height / 46)));
-  const rt = texte(ctx, pTitre, "Exercices", TEXTE, [rect.left + 4, rect.top]);
+  const rt = texte(ctx, pTitre, tr("Exercices"), TEXTE, [rect.left + 4, rect.top]);
   boutonAvance(ctx, p, mode, rect.right - 4, rt.centery);
   let y = rt.bottom;
-  y = texte(ctx, p, "Choisis un exercice : clic, touches 1 à 4, ou stick (ou croix) + Saut (A). Back : onglet suivant.", TEXTE_DOUX, [rect.left + 4, y + 2]).bottom + 12;
+  y = texte(ctx, p, tr("Choisis un exercice : clic, touches 1 à 4, ou stick (ou croix) + Saut (A). Back : onglet suivant."), TEXTE_DOUX, [rect.left + 4, y + 2]).bottom + 12;
 
   const n = catalogue.EXERCICES.length;
   const lignes = Math.floor((n + COLONNES - 1) / COLONNES);
@@ -101,12 +102,12 @@ function choix(ctx, rect, polices, mode) {
     texte(ctx, pNum, String(i + 1), choisie ? FOND : TEXTE_DOUX, centre, "center");
     const x = r.left + 18;
     let yy = r.top + 18 + 2 * rn + 12;
-    yy = texte(ctx, pNom, nom, dispo ? TEXTE : GRIS_TITRE, [x, yy]).bottom + 6;
+    yy = texte(ctx, pNom, tr(nom), dispo ? TEXTE : GRIS_TITRE, [x, yy]).bottom + 6;
     const phrase = mode.avance && cle in catalogue.PHRASES_AVANCE ? catalogue.PHRASES_AVANCE[cle] : phraseBase;
-    texteMultiligne(ctx, pTxt, phrase, dispo ? (mode.avance ? ORANGE : TEXTE_DOUX) : GRIS_TEXTE, [x, yy], r.width - 36);
-    if (!dispo) pastille(ctx, pTxt, "Bientôt", true, [90, 95, 110], [r.right - 18 - pTxt.size("Bientôt")[0] - 18, r.top + 18]);
+    texteMultiligne(ctx, pTxt, tr(phrase), dispo ? (mode.avance ? ORANGE : TEXTE_DOUX) : GRIS_TEXTE, [x, yy], r.width - 36);
+    if (!dispo) pastille(ctx, pTxt, tr("Bientôt"), true, [90, 95, 110], [r.right - 18 - pTxt.size(tr("Bientôt"))[0] - 18, r.top + 18]);
     const stats = resumeStats(mode.stats.de(mode.cleStats(cle)));
-    texteMultiligne(ctx, pTxt, stats, dispo && stats.includes("réussis") ? VERT : GRIS_TEXTE,
+    texteMultiligne(ctx, pTxt, stats, dispo && mode.stats.de(mode.cleStats(cle)).essais ? VERT : GRIS_TEXTE,
       [x, r.bottom - 14 - pTxt.get_linesize() * (pTxt.size(stats)[0] > r.width - 36 ? 2 : 1)], r.width - 36);
   });
 }
@@ -119,17 +120,17 @@ function cadre(ctx, rect, conf, polices, mode, dernier, trainee, maintenant) {
   const p = polices.get(Math.max(14, Math.floor(rect.height / 44)));
 
   const hBarre = pTitre.get_linesize() + 12;
-  const lib = "← Exercices";
+  const lib = tr("← Exercices");
   const rb = new Rect(rect.left, rect.top, p.size(lib)[0] + 28, hBarre);
   draw.rect(ctx, PANNEAU, rb, 0, 10);
   draw.rect(ctx, LIGNE, rb, 1, 10);
   texte(ctx, p, lib, TEXTE, rb.center, "center");
   mode.rect_retour = rb;
-  const rn = texte(ctx, pTitre, ex.nom, TEXTE, [rb.right + 16, rb.centery], "midleft");
-  if (!ex.disponible) pastille(ctx, p, "Aperçu", true, [90, 95, 110], [rn.right + 12, rb.centery - Math.floor(p.get_linesize() / 2) - 4]);
+  const rn = texte(ctx, pTitre, tr(ex.nom), TEXTE, [rb.right + 16, rb.centery], "midleft");
+  if (!ex.disponible) pastille(ctx, p, tr("Aperçu"), true, [90, 95, 110], [rn.right + 12, rb.centery - Math.floor(p.get_linesize() / 2) - 4]);
   let droite = rect.right - 4;
   if (ex.nb_niveaux > 1 && ex.niveauxUtiles()) {
-    droite = texte(ctx, pTitre, `Niveau ${ex.niveau}/${ex.nb_niveaux}`, JAUNE, [droite, rb.centery], "midright").left - 16;
+    droite = texte(ctx, pTitre, trf("Niveau {n}/{total}", { n: ex.niveau, total: ex.nb_niveaux }), JAUNE, [droite, rb.centery], "midright").left - 16;
   }
   boutonAvance(ctx, p, mode, droite, rb.centery);
 
@@ -144,13 +145,13 @@ function cadre(ctx, rect, conf, polices, mode, dernier, trainee, maintenant) {
   const hRet = pRetour.get_linesize() * 2 + p.get_linesize() * 2 + 30;
   const rr = new Rect(rect.left, rect.bottom - hRet, rect.width, hRet);
   draw.rect(ctx, PANNEAU, rr, 0, 12);
-  if (ex.retour === null) texte(ctx, pRetour, "Fais un essai.", TEXTE_DOUX, [rr.left + 16, rr.top + 10]);
+  if (ex.retour === null) texte(ctx, pRetour, tr("Fais un essai."), TEXTE_DOUX, [rr.left + 16, rr.top + 10]);
   else {
     const yr = texteMultiligne(ctx, pRetour, ex.retour.texte, COULEUR_NIVEAU[ex.retour.niveau], [rr.left + 16, rr.top + 10], rr.width - 32);
     if (ex.retour.details) texte(ctx, p, ex.retour.details, TEXTE_DOUX, [rr.left + 16, yr + 2]);
   }
   texte(ctx, polices.get(Math.max(12, Math.floor(rect.height / 56))),
-    `Retour au choix : bouton Back / View de la manette · « ← Exercices » · [Retour arrière] · Mode avancé : ${aideBascule(conf)}`,
+    tr("Retour au choix : bouton Back / View de la manette · « ← Exercices » · [Retour arrière]") + " · " + trf("Mode avancé : {comment}", { comment: aideBascule(conf) }),
     TEXTE_DOUX, [rr.left + 16, rr.bottom - 8], "bottomleft");
 
   let hautMilieu = rc.bottom + marge;
@@ -178,22 +179,22 @@ function cadre(ctx, rect, conf, polices, mode, dernier, trainee, maintenant) {
   tuiles.forEach(([lib2, val, coul], i) => {
     const r = new Rect(rCpt.left, rCpt.top + i * (hT + marge), lCpt, hT);
     draw.rect(ctx, PANNEAU, r, 0, 12);
-    texte(ctx, pLib, lib2, TEXTE_DOUX, [r.left + 14, r.top + 10]);
+    texte(ctx, pLib, tr(lib2), TEXTE_DOUX, [r.left + 14, r.top + 10]);
     texte(ctx, pVal, val, coul, [r.left + 14, r.centery + Math.floor(pLib.get_linesize() / 3)], "midleft");
-    if (i === 2) texte(ctx, pLib, `record : ${ex.meilleure_serie}`, TEXTE_DOUX, [r.left + 14, r.bottom - 8], "bottomleft");
+    if (i === 2) texte(ctx, pLib, trf("record : {n}", { n: ex.meilleure_serie }), TEXTE_DOUX, [r.left + 14, r.bottom - 8], "bottomleft");
   });
 }
 
 /** Contenu du panneau de droite dans l'onglet Exercices : stats de chaque exercice. */
 export function resumePanneau(mode) {
   return (ctx, rect, x, y, pTitre, p) => {
-    texte(ctx, pTitre, "Exercices", TEXTE, [x, y]);
+    texte(ctx, pTitre, tr("Exercices"), TEXTE, [x, y]);
     y += pTitre.get_linesize() + 2;
-    y = texteMultiligne(ctx, p, "Stats séparées de la Session (gardées dans ce navigateur)." + (mode.avance ? " Mode avancé : ses propres stats." : ""),
+    y = texteMultiligne(ctx, p, tr("Stats séparées de la Session (gardées dans ce navigateur).") + (mode.avance ? " " + tr("Mode avancé : ses propres stats.") : ""),
       TEXTE_DOUX, [x, y], rect.width - 36) + 8;
     for (const [cle, nom] of catalogue.EXERCICES) {
       const dispo = catalogue.disponible(cle);
-      texte(ctx, p, nom + (dispo ? "" : "  (bientôt)"), dispo ? TEXTE : GRIS_TITRE, [x, y]);
+      texte(ctx, p, tr(nom) + (dispo ? "" : "  (" + tr("bientôt") + ")"), dispo ? TEXTE : GRIS_TITRE, [x, y]);
       y += p.get_linesize();
       y = texteMultiligne(ctx, p, resumeStats(mode.stats.de(mode.cleStats(cle))), TEXTE_DOUX, [x + 12, y], rect.width - 48) + 6;
     }

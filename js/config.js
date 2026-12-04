@@ -4,6 +4,8 @@
 // texte, gardé dans le navigateur (localStorage). Les clés absentes gardent leur valeur
 // par défaut. Le texte n'est jamais réécrit par le programme : les commentaires restent.
 
+import { trf } from "./langue.js";
+
 export const CONFIG_PAR_DEFAUT = `# Configuration de l'analyseur de speedflip.
 # Bouton « Valeurs par défaut » de l'écran Réglages [V] pour tout remettre à zéro.
 
@@ -377,11 +379,11 @@ export function lireToml(texte) {
       return;
     }
     const kv = ligne.match(/^([A-Za-z0-9_-]+)\s*=\s*(.+)$/);
-    if (!kv) throw new Error(`ligne ${i + 1} : « ${brute.trim()} » n'est pas compris`);
+    if (!kv) throw new Error(trf("ligne {n} : « {texte} » n'est pas compris", { n: i + 1, texte: brute.trim() }));
     try {
       section[kv[1]] = JSON.parse(kv[2]);
     } catch {
-      throw new Error(`ligne ${i + 1} : valeur invalide pour ${kv[1]}`);
+      throw new Error(trf("ligne {n} : valeur invalide pour {nom}", { n: i + 1, nom: kv[1] }));
     }
   });
   return res;
@@ -435,7 +437,7 @@ export function charger(texte = undefined) {
   try {
     return { conf: fusion(defauts, lireToml(t)), erreur: "" };
   } catch (e) {
-    return { conf: defauts, erreur: `Erreur dans la configuration : ${e.message} — valeurs par défaut utilisées.` };
+    return { conf: defauts, erreur: trf("Erreur dans la configuration : {err} — valeurs par défaut utilisées.", { err: e.message }) };
   }
 }
 

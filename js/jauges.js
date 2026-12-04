@@ -5,6 +5,7 @@ import { BON, MAUVAIS, MOYEN, niveauAngle, niveauSeuils } from "./analyse.js";
 import { DOUBLE_SAUT } from "./detection.js";
 import { FOND, LIGNE, ORANGE, PANNEAU, ROUGE, TEXTE, TEXTE_DOUX, VERT, Rect, draw, melange, texte } from "./theme.js";
 import { fx, g } from "./outils.js";
+import { tr } from "./langue.js";
 
 export const COULEUR = { [BON]: VERT, [MOYEN]: ORANGE, [MAUVAIS]: ROUGE };
 export const EN_ATTENTE = "attente";
@@ -133,7 +134,7 @@ export function dessinerVerticales(ctx, rect, conf, polices, t, analyse, precede
 
 function petite(ctx, r, j, p, t, analyse, precedentes, maintenant) {
   const [valeur, etat] = valeurJauge(j, t, analyse, maintenant);
-  texte(ctx, p, j.libelle, TEXTE_DOUX, [r.left, r.top]);
+  texte(ctx, p, tr(j.libelle), TEXTE_DOUX, [r.left, r.top]);
   let txt, coul;
   if (etat === null) [txt, coul] = [`${fx(valeur)} ms`, COULEUR[j.niveau(valeur)]];
   else [txt, coul] = [etat === EN_ATTENTE ? "…" : "—", TEXTE_DOUX];
@@ -154,17 +155,17 @@ function petite(ctx, r, j, p, t, analyse, precedentes, maintenant) {
 }
 
 function verticale(ctx, r, j, polices, t, analyse, precedentes, maintenant) {
-  const pLib = policeQuiTient(polices, j.libelle, r.width - 6, Math.max(14, Math.min(22, Math.floor(r.width / 5), Math.floor(r.height / 14))), true);
-  texte(ctx, pLib, j.libelle, TEXTE, [r.centerx, r.top], "midtop");
+  const pLib = policeQuiTient(polices, tr(j.libelle), r.width - 6, Math.max(14, Math.min(22, Math.floor(r.width / 5), Math.floor(r.height / 14))), true);
+  texte(ctx, pLib, tr(j.libelle), TEXTE, [r.centerx, r.top], "midtop");
   const pSeuil = polices.get(Math.max(11, Math.floor(r.width / 8)));
   const [valeur, etat] = valeurJauge(j, t, analyse, maintenant);
 
   let txt, coul;
   if (etat === null) [txt, coul] = [fx(valeur), COULEUR[j.niveau(valeur)]];
   else if (etat === EN_ATTENTE) [txt, coul] = ["…", TEXTE_DOUX];
-  else if (etat === "aucun") [txt, coul] = ["aucun", ROUGE];
+  else if (etat === "aucun") [txt, coul] = [tr("aucun"), ROUGE];
   else [txt, coul] = ["—", TEXTE_DOUX];
-  const pVal = policeQuiTient(polices, "aucun", r.width - 4, Math.max(20, Math.min(Math.floor(r.width / 3), Math.floor(r.height / 8))), true);
+  const pVal = policeQuiTient(polices, tr("aucun"), r.width - 4, Math.max(20, Math.min(Math.floor(r.width / 3), Math.floor(r.height / 8))), true);
   const rUnite = texte(ctx, pSeuil, "ms", TEXTE_DOUX, [r.centerx, r.bottom], "midbottom");
   const rVal = texte(ctx, pVal, txt, coul, [r.centerx, rUnite.top + 4], "midbottom");
 

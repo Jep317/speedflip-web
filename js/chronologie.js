@@ -5,6 +5,7 @@ import * as mesures from "./mesures.js";
 import { BON, MOYEN, niveauAvance } from "./analyse.js";
 import { BLEU, JAUNE, LIGNE, ORANGE, PANNEAU, ROUGE, TEXTE, TEXTE_DOUX, VERT, Rect, avecAlpha, draw, texte } from "./theme.js";
 import { sx } from "./outils.js";
+import { tr } from "./langue.js";
 
 const COUL_X = [190, 130, 255];
 const COUL_Y = [80, 215, 230];
@@ -13,9 +14,9 @@ export function dessiner(ctx, rect, conf, polices, t, maintenant, curseur = null
   draw.rect(ctx, PANNEAU, rect, 0, 12);
   const p = polices.get(Math.max(12, Math.floor(rect.height / 18)));
   const pTitre = polices.get(Math.max(13, Math.floor(rect.height / 16)), true);
-  texte(ctx, pTitre, "Chronologie", TEXTE, [rect.left + 16, rect.top + 8]);
+  texte(ctx, pTitre, tr("Chronologie"), TEXTE, [rect.left + 16, rect.top + 8]);
   if (t === null) {
-    texte(ctx, p, "La chronologie de la prochaine tentative s'affichera ici.", TEXTE_DOUX, [rect.left + 16, rect.top + 8 + pTitre.get_linesize()]);
+    texte(ctx, p, tr("La chronologie de la prochaine tentative s'affichera ici."), TEXTE_DOUX, [rect.left + 16, rect.top + 8 + pTitre.get_linesize()]);
     return;
   }
 
@@ -51,7 +52,7 @@ export function dessiner(ctx, rect, conf, polices, t, maintenant, curseur = null
   const hPiste = Math.max(10, Math.trunc(zone.height * 0.11));
   let y = zone.top;
   for (const [nom, pred, coul] of pistes) {
-    texte(ctx, p, nom, TEXTE_DOUX, [rect.left + 16, y + Math.floor(hPiste / 2)], "midleft");
+    texte(ctx, p, tr(nom), TEXTE_DOUX, [rect.left + 16, y + Math.floor(hPiste / 2)], "midleft");
     barres(ctx, t, pred, coul, X, y + 2, hPiste - 4, tDeb, tFin);
     y += hPiste;
   }
@@ -65,7 +66,7 @@ export function dessiner(ctx, rect, conf, polices, t, maintenant, curseur = null
     const coulPre = pre.bas ? ORANGE : BLEU;
     if (x1 > x0) {
       draw.rect(ctx, avecAlpha(coulPre, 45), new Rect(x0, courbes.top, Math.trunc(x1 - x0) + 1, courbes.height));
-      texte(ctx, p, "pré-orient." + (pre.bas ? " (bas)" : ""), coulPre, [x0 + 2, courbes.top + p.get_linesize()], "topleft");
+      texte(ctx, p, tr("pré-orient.") + (pre.bas ? " (" + tr("bas") + ")" : ""), coulPre, [x0 + 2, courbes.top + p.get_linesize()], "topleft");
     }
   }
   draw.line(ctx, LIGNE, [courbes.left, milieu], [courbes.right, milieu], 1);
@@ -94,7 +95,7 @@ export function dessiner(ctx, rect, conf, polices, t, maintenant, curseur = null
   const repere = (instant, coul, lib, ancre) => {
     const x = X(instant);
     draw.line(ctx, coul, [x, zone.top], [x, zone.bottom], 2);
-    texte(ctx, p, lib, coul, [ancre === "bottomright" ? x - 3 : x + 3, zone.top - 2], ancre);
+    texte(ctx, p, tr(lib), coul, [ancre === "bottomright" ? x - 3 : x + 3, zone.top - 2], ancre);
   };
 
   if (curseur !== null && tDeb <= curseur && curseur <= tFin) {
@@ -114,12 +115,12 @@ export function dessiner(ctx, rect, conf, polices, t, maintenant, curseur = null
       for (let yy = Math.trunc(courbes.top); yy < Math.trunc(zone.bottom); yy += 8) {
         draw.line(ctx, coul, [x, yy], [x, Math.min(zone.bottom, yy + 4)], 2);
       }
-      texte(ctx, p, "baisse", coul, [x - 3, courbes.top + 1], "topright");
+      texte(ctx, p, tr("baisse"), coul, [x - 3, courbes.top + 1], "topright");
     }
     if (pc !== null) {
       const x = X(pc.t);
       draw.line(ctx, ROUGE, [x, zone.top + 4 * hPiste], [x, zone.bottom], 2);
-      texte(ctx, p, "cancel", ROUGE, [x + 3, zone.bottom - 2], "bottomleft");
+      texte(ctx, p, tr("cancel"), ROUGE, [x + 3, zone.bottom - 2], "bottomleft");
     }
   }
 }

@@ -15,6 +15,7 @@ import { DOUBLE_SAUT, FLIP, Tentative } from "./detection.js";
 import { Entree } from "./touches.js";
 import { isoLocal, nomFichierDate } from "./outils.js";
 import { versionComplete } from "./version.js";
+import { tr, trf } from "./langue.js";
 
 export const VERSION = 1;
 const BITS = ["saut", "boost", "roll", "roll_g", "roll_d", "accel"];
@@ -34,7 +35,7 @@ class Stockage {
 
   async ouvrir() {
     if (typeof indexedDB === "undefined") {
-      this.erreur = "Sauvegarde impossible : ce navigateur n'a pas de stockage (IndexedDB).";
+      this.erreur = tr("Sauvegarde impossible : ce navigateur n'a pas de stockage (IndexedDB).");
       return;
     }
     try {
@@ -55,7 +56,7 @@ class Stockage {
       for (const r of toutes) this._memoire(r.session, r.ligne);
     } catch (e) {
       this.db = null;
-      this.erreur = `Sauvegarde impossible : ${e?.message ?? e}`;
+      this.erreur = trf("Sauvegarde impossible : {ex}", { ex: e?.message ?? e });
     }
   }
 
@@ -71,9 +72,9 @@ class Stockage {
     try {
       const tx = this.db.transaction(MAGASIN, "readwrite");
       tx.objectStore(MAGASIN).add({ session: nom, ligne });
-      tx.onerror = () => { this.erreur = `Sauvegarde impossible : ${tx.error?.message ?? "erreur"}`; };
+      tx.onerror = () => { this.erreur = trf("Sauvegarde impossible : {ex}", { ex: tx.error?.message ?? tr("erreur") }); };
     } catch (e) {
-      this.erreur = `Sauvegarde impossible : ${e?.message ?? e}`;
+      this.erreur = trf("Sauvegarde impossible : {ex}", { ex: e?.message ?? e });
     }
   }
 

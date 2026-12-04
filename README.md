@@ -6,6 +6,8 @@ Analyseur de speedflip Rocket League, dans le navigateur. Version web de l'appli
 **Page en ligne : https://jep317.github.io/speedflip-web/**
 
 - Rien à installer : ouvre la page dans **Chrome ou Edge**, branche la manette et appuie sur un bouton.
+- **Français ou anglais** (*French or English*) : choix de la langue à l'ouverture de la page, puis
+  **[L]** ou menu « ⋯ › Langue » pour en changer.
 - Place la page sur ton deuxième écran : elle doit rester visible pendant que tu joues.
 - Lecture seule de la manette (API standard du navigateur) : aucun contact avec Rocket League
   ni avec son anti-cheat, rien n'est envoyé sur Internet.
@@ -17,6 +19,9 @@ Tout se fait à la souris : onglets et mode Entraînement / Match en haut, bouto
 juste en dessous (revoir, ralenti, 3-2-1-GO, fantôme, objectif, fin de match…), fenêtre
 **Paramètres** (roue dentée) avec recherche, appliquée en direct. Les raccourcis clavier de
 l'appli Windows marchent toujours : [?] pour la liste.
+
+Traductions : `js/traductions_en.js`, copie de `speedflip/traductions_en.json` de l'appli Windows
+(mêmes clés). Les textes de la page HTML sont traduits par `js/traduction_page.js`.
 
 Test de fréquence de la manette : https://jep317.github.io/speedflip-web/test-frequence.html
 

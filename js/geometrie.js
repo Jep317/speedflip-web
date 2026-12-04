@@ -6,6 +6,8 @@
 // Angle : 0° = tout droit vers l'avant, négatif = gauche, positif = droite,
 // ±180° = arrière. Exemple : 11 h ≈ -30°, 1 h ≈ +30°.
 
+import { trf } from "./langue.js";
+
 export function stickDepuisManette(ax, ay, inverserY = false) {
   let y = -ay;
   if (inverserY) y = -y;
@@ -34,7 +36,7 @@ export function angleVersHorloge(angle) {
   let r = Math.round(v);
   if (Math.abs(v % 1) === 0.5) r = 2 * Math.round(v / 2);
   const heure = r % 12;
-  return `${heure === 0 ? 12 : heure} h`;
+  return trf("{h} h", { h: heure === 0 ? 12 : heure });   // « 11 o'clock » en anglais
 }
 
 export function versEcran(x, y, cx, cy, rayon) {

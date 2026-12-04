@@ -1,6 +1,7 @@
 // Mode entraînement sans le jeu : compte à rebours 3-2-1-GO, ralenti / pas à pas, objectif.
 
 import { DOUBLE_SAUT, EN_COURS, FLIP } from "./detection.js";
+import { tr } from "./langue.js";
 
 const TEMPS = ["3", "2", "1"];
 
@@ -81,7 +82,7 @@ export class CompteARebours {
   affichage(maintenant) {
     if (!this.actif || this.go === null || maintenant < this.debut) return null;
     if (maintenant < this.go) return TEMPS[Math.min(TEMPS.length - 1, Math.floor((maintenant - this.debut) / this.duree))];
-    if (maintenant < this.go + 0.8) return "GO !";
+    if (maintenant < this.go + 0.8) return tr("GO !");
     return null;
   }
 

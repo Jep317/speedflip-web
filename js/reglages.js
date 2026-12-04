@@ -5,6 +5,7 @@
 import * as cfg from "./config.js";
 import * as icones from "./icones.js";
 import { CATEGORIES } from "./reglages_schema.js";
+import { tr } from "./langue.js";
 
 const DEFAUTS = cfg.lireToml(cfg.CONFIG_PAR_DEFAUT);
 
@@ -53,15 +54,15 @@ export class FenetreParametres {
   _appliquerTexte(texte) {
     const { conf, erreur } = cfg.charger(texte);
     if (erreur) {
-      this._signaler(erreur.replace(" — valeurs par défaut utilisées.", ""), true);
+      this._signaler(erreur.split(" — ")[0], true);
       return false;
     }
     if (!cfg.sauverTexte(texte)) {
-      this._signaler("Impossible d'enregistrer dans ce navigateur (stockage plein ou bloqué).", true);
+      this._signaler(tr("Impossible d'enregistrer dans ce navigateur (stockage plein ou bloqué)."), true);
       return false;
     }
     this.app.appliquerConf(conf);
-    this._signaler("Enregistré");
+    this._signaler(tr("Enregistré"));
     return true;
   }
 
@@ -99,11 +100,27 @@ export class FenetreParametres {
     if (id === "avance") this._chargerZoneTexte();
   }
 
+  /** Langue changée : fenêtre reconstruite avec les textes traduits (valeurs et catégorie gardées). */
+  retraduire() {
+    const zone = document.getElementById("texte-config");
+    const brouillon = zone && zone._modifie ? zone.value : null;
+    this._construire();
+    if (brouillon !== null) {
+      const z = document.getElementById("texte-config");
+      z.value = brouillon;
+      z._modifie = true;
+    }
+    this._rafraichir();
+    this.afficher(this.categorie);
+  }
+
   // --- construction -----------------------------------------------------------------
   _construire() {
     this.nav.innerHTML = CATEGORIES.map((c) =>
-      `<button data-cat="${c.id}" title="${echapper(c.titre)}">${icones.svg(c.icone)}<span>${echapper(c.titre)}</span><span class="nb" hidden></span></button>`).join("");
+      `<button data-cat="${c.id}" title="${echapper(tr(c.titre))}">${icones.svg(c.icone)}<span>${echapper(tr(c.titre))}</span><span class="nb" hidden></span></button>`).join("");
     for (const b of this.nav.querySelectorAll("button")) b.addEventListener("click", () => this.afficher(b.dataset.cat));
+    if (this._navBranchee) return this._construireContenu();
+    this._navBranchee = true;
     this.nav.addEventListener("keydown", (ev) => {
       if (ev.key !== "ArrowDown" && ev.key !== "ArrowUp") return;
       ev.preventDefault();
@@ -113,9 +130,12 @@ export class FenetreParametres {
       this.afficher(b.dataset.cat);
       b.focus();
     });
+    this._construireContenu();
+  }
 
+  _construireContenu() {
     this.contenu.innerHTML = CATEGORIES.map((c) => this._section(c)).join("") +
-      '<p class="aucun-resultat cache">Aucun réglage ne correspond. Les réglages plus rares sont dans « Fichier de configuration ».</p>';
+      `<p class="aucun-resultat cache">${echapper(tr("Aucun réglage ne correspond. Les réglages plus rares sont dans « Fichier de configuration »."))}</p>`;
     icones.poser(this.contenu);
     for (const ligne of this.contenu.querySelectorAll(".reglage[data-s]")) this._brancherReglage(ligne);
     for (const b of this.contenu.querySelectorAll("[data-action]")) this._brancherAction(b);
@@ -123,19 +143,19 @@ export class FenetreParametres {
   }
 
   _section(c) {
-    let html = `<section data-cat="${c.id}" class="cache"><h3>${echapper(c.titre)}</h3>`;
-    if (c.intro) html += `<p class="intro">${echapper(c.intro)}</p>`;
+    let html = `<section data-cat="${c.id}" class="cache"><h3>${echapper(tr(c.titre))}</h3>`;
+    if (c.intro) html += `<p class="intro">${echapper(tr(c.intro))}</p>`;
     if (c.texte) {
       html += `<div class="zone-texte">
-        <textarea id="texte-config" spellcheck="false" aria-label="Fichier de configuration"></textarea>
+        <textarea id="texte-config" spellcheck="false" aria-label="${echapper(tr("Fichier de configuration"))}"></textarea>
         <div class="boutons">
-          <button class="bouton principal" id="btn-appliquer-texte">Appliquer</button>
-          <button class="bouton" id="btn-annuler-texte">Annuler les modifications</button>
+          <button class="bouton principal" id="btn-appliquer-texte">${echapper(tr("Appliquer"))}</button>
+          <button class="bouton" id="btn-annuler-texte">${echapper(tr("Annuler les modifications"))}</button>
           <span class="message" id="message-config"></span>
         </div></div>`;
     }
     for (const g of c.groupes || []) {
-      html += `<div class="groupe-reglages"><h4>${echapper(g.titre)}</h4><div class="carte">`;
+      html += `<div class="groupe-reglages"><h4>${echapper(tr(g.titre))}</h4><div class="carte">`;
       html += g.champs.map((f) => this._champ(f)).join("");
       html += "</div></div>";
     }
@@ -143,30 +163,32 @@ export class FenetreParametres {
   }
 
   _champ(f) {
-    const aide = f.aide ? `<small>${echapper(f.aide)}</small>` : "";
-    const mots = echapper(sansAccents(`${f.libelle} ${f.aide || ""} ${f.k || ""}`));
-    const libelle = `<div class="libelle"><strong>${echapper(f.libelle)}</strong>${aide}</div>`;
+    const aide = f.aide ? `<small>${echapper(tr(f.aide))}</small>` : "";
+    // recherche : mots traduits et mots français
+    const mots = echapper(sansAccents(`${tr(f.libelle)} ${tr(f.aide || "")} ${f.libelle} ${f.aide || ""} ${f.k || ""}`));
+    const libelle = `<div class="libelle"><strong>${echapper(tr(f.libelle))}</strong>${aide}</div>`;
     if (f.type === "action") {
       return `<div class="reglage" data-mots="${mots}">${libelle}<div class="controle">
-        <button class="bouton${f.danger ? " danger" : ""}" data-action="${f.action}">${echapper(f.bouton)}</button></div></div>`;
+        <button class="bouton${f.danger ? " danger" : ""}" data-action="${f.action}">${echapper(tr(f.bouton))}</button></div></div>`;
     }
     const id = `r-${f.s}-${f.k}`;
     let ctrl = "";
     if (f.type === "interrupteur") {
       ctrl = `<label class="interrupteur"><input type="checkbox" id="${id}" role="switch"><span></span></label>`;
     } else if (f.type === "choix") {
-      ctrl = `<select id="${id}">${f.options.map(([v, l], i) => `<option value="${i}">${echapper(l)}</option>`).join("")}</select>`;
+      ctrl = `<select id="${id}">${f.options.map(([v, l], i) => `<option value="${i}">${echapper(tr(l))}</option>`).join("")}</select>`;
     } else if (f.type === "cases") {
-      ctrl = `<div class="cases" id="${id}">${f.options.map(([v, l]) => `<label><input type="checkbox" value="${v}">${echapper(l)}</label>`).join("")}</div>`;
+      ctrl = `<div class="cases" id="${id}">${f.options.map(([v, l]) => `<label><input type="checkbox" value="${v}">${echapper(tr(l))}</label>`).join("")}</div>`;
     } else if (f.type === "nombre") {
       const curseur = !f.libre && f.min !== undefined && f.max !== undefined;
-      if (curseur) ctrl += `<input type="range" min="${f.min}" max="${f.max}" step="${f.pas ?? "any"}" aria-label="${echapper(f.libelle)}">`;
+      if (curseur) ctrl += `<input type="range" min="${f.min}" max="${f.max}" step="${f.pas ?? "any"}" aria-label="${echapper(tr(f.libelle))}">`;
       if (f.pourcent) ctrl += `<span class="lecture-valeur"></span>`;
       else ctrl += `<input type="number" id="${id}" step="${f.pas ?? "any"}"${f.libre && f.min !== undefined ? ` min="${f.min}" max="${f.max}"` : ""}>`;
       ctrl += `<span class="unite">${echapper(f.unite || "")}</span>`;
     }
-    ctrl += `<button class="icone raz" title="Valeur par défaut" aria-label="Valeur par défaut" data-icone="annuler"></button>`;
-    return `<div class="reglage" data-s="${f.s}" data-k="${f.k}" data-mots="${mots}"><label class="libelle" for="${id}"><strong>${echapper(f.libelle)}</strong>${aide}</label><div class="controle">${ctrl}</div></div>`;
+    const raz = echapper(tr("Valeur par défaut"));
+    ctrl += `<button class="icone raz" title="${raz}" aria-label="${raz}" data-icone="annuler"></button>`;
+    return `<div class="reglage" data-s="${f.s}" data-k="${f.k}" data-mots="${mots}"><label class="libelle" for="${id}"><strong>${echapper(tr(f.libelle))}</strong>${aide}</label><div class="controle">${ctrl}</div></div>`;
   }
 
   _schema(s, k) {
@@ -243,21 +265,21 @@ export class FenetreParametres {
       if (action === "defaut") {
         if (!b.classList.contains("confirmer")) {
           b.classList.add("confirmer");
-          b.textContent = "Confirmer la remise à zéro";
+          b.textContent = tr("Confirmer la remise à zéro");
           clearTimeout(b._minuterie);
           b._minuterie = setTimeout(() => {
             b.classList.remove("confirmer");
-            b.textContent = "Valeurs par défaut";
+            b.textContent = tr("Valeurs par défaut");
           }, 4000);
           return;
         }
         clearTimeout(b._minuterie);
         b.classList.remove("confirmer");
-        b.textContent = "Valeurs par défaut";
+        b.textContent = tr("Valeurs par défaut");
         cfg.sauverTexte(null);
         this.app.appliquerConf(cfg.charger().conf);
         this._rafraichir();
-        this._signaler("Valeurs par défaut rétablies");
+        this._signaler(tr("Valeurs par défaut rétablies"));
         return;
       }
       this.actions[action]?.();
@@ -349,7 +371,7 @@ export class FenetreParametres {
     const msg = document.getElementById("message-config");
     zone.addEventListener("input", () => {
       zone._modifie = true;
-      msg.textContent = "Modifications non appliquées";
+      msg.textContent = tr("Modifications non appliquées");
       msg.className = "message";
     });
     zone.addEventListener("keydown", (ev) => {
@@ -364,13 +386,13 @@ export class FenetreParametres {
     document.getElementById("btn-appliquer-texte").addEventListener("click", () => {
       const { erreur } = cfg.charger(zone.value);
       if (erreur) {
-        msg.textContent = erreur.replace("Erreur dans la configuration : ", "Erreur : ").replace(" — valeurs par défaut utilisées.", "");
+        msg.textContent = erreur.split(" — ")[0];
         msg.className = "message erreur";
         return;
       }
       if (this._appliquerTexte(zone.value)) {
         zone._modifie = false;
-        msg.textContent = "Appliqué";
+        msg.textContent = tr("Appliqué");
         msg.className = "message ok";
         for (const ligne of this.contenu.querySelectorAll(".reglage[data-s]")) this._rafraichirLigne(ligne);
       }

@@ -11,6 +11,7 @@ import { FOND, ORANGE, ROUGE, TEXTE, TEXTE_DOUX, VERT, avecAlpha, croix, draw, e
 import { Exercice, Retour } from "./base.js";
 import { debutPose, enZone } from "./outils.js";
 import { fx, g, sx } from "../outils.js";
+import { tr, trf } from "../langue.js";
 
 const GARDE_S = 3.0;
 const TRACE_AVANT_S = 0.35;
@@ -47,27 +48,27 @@ export class FeuVert extends Exercice {
     let txt;
     if (this.avance) {
       if (d > 0) {
-        txt = `Mode avancé : balaie le stick vers la diagonale (11 h ou 1 h) sans t'arrêter. La zone s'allume dès que tu y entres : appuie sur Saut avant qu'elle s'éteigne (feu : ${d} ms). Puis ressors de la zone.`;
+        txt = trf("Mode avancé : balaie le stick vers la diagonale (11 h ou 1 h) sans t'arrêter. La zone s'allume dès que tu y entres : appuie sur Saut avant qu'elle s'éteigne (feu : {d} ms). Puis ressors de la zone.", { d });
       } else {
-        txt = "Mode avancé, dernier niveau : plus de feu vert. Saute pendant que le stick passe dans la diagonale, sans t'arrêter. Puis ressors de la zone.";
+        txt = tr("Mode avancé, dernier niveau : plus de feu vert. Saute pendant que le stick passe dans la diagonale, sans t'arrêter. Puis ressors de la zone.");
       }
-      return txt + INFO_CANCEL + this.texteProgression();
+      return txt + tr(INFO_CANCEL) + this.texteProgression();
     }
     if (d > 0) {
-      txt = `Pose le stick en diagonale (11 h ou 1 h) et garde-le immobile. Quand la zone s'allume en vert, appuie sur Saut avant qu'elle s'éteigne (feu : ${d} ms). Puis ressors de la zone.`;
+      txt = trf("Pose le stick en diagonale (11 h ou 1 h) et garde-le immobile. Quand la zone s'allume en vert, appuie sur Saut avant qu'elle s'éteigne (feu : {d} ms). Puis ressors de la zone.", { d });
     } else {
-      txt = "Dernier niveau : plus de feu vert. Pose le stick en diagonale, attends qu'il soit immobile et saute quand tu le sens. Puis ressors de la zone.";
+      txt = tr("Dernier niveau : plus de feu vert. Pose le stick en diagonale, attends qu'il soit immobile et saute quand tu le sens. Puis ressors de la zone.");
     }
-    return txt + INFO_CANCEL + this.texteProgression();
+    return txt + tr(INFO_CANCEL) + this.texteProgression();
   }
 
   explicationAvance() {
-    return "Feu vert : la zone s'allume dès que le stick y entre, sans attendre qu'il soit immobile. Il suffit que l'appui tombe dans la zone pendant le feu.";
+    return tr("Feu vert : la zone s'allume dès que le stick y entre, sans attendre qu'il soit immobile. Il suffit que l'appui tombe dans la zone pendant le feu.");
   }
 
   libelleNiveau() {
     const d = this.dureeMs();
-    return d > 0 ? `feu de ${d} ms.` : "plus de signal !";
+    return d > 0 ? trf("feu de {d} ms.", { d }) : tr("plus de signal !");
   }
 
   enZone(x, y) {
@@ -126,15 +127,15 @@ export class FeuVert extends Exercice {
       this.etat = "eteint";
       this.trace = null;
       this.cancel = null;
-      return new Retour(`Trop tard : le feu vert s'est éteint (${d} ms). Saute dès qu'il s'allume.`, false, MAUVAIS,
-        { details: "Ressors de la zone puis reviens pour l'essai suivant." });
+      return new Retour(trf("Trop tard : le feu vert s'est éteint ({d} ms). Saute dès qu'il s'allume.", { d }), false, MAUVAIS,
+        { details: tr("Ressors de la zone puis reviens pour l'essai suivant.") });
     }
     return null;
   }
 
   _essai(e) {
     const t = e.t;
-    if (this.etat === "eteint") return new Retour("Ressors de la zone puis reviens pour un nouvel essai.", null, INFO);
+    if (this.etat === "eteint") return new Retour(tr("Ressors de la zone puis reviens pour un nouvel essai."), null, INFO);
     const an = this.conf.analyse;
     const ang = geo.angleDeg(e.x, e.y);
     const [vit] = vitesseStick({ entrees: [...this.entrees] }, t, an.vitesse_fenetre_ms);
@@ -144,34 +145,36 @@ export class FeuVert extends Exercice {
     else etatStick = "en mouvement";
     const p = this.pret(t);
     const zoneMs = p ? (t - p[0]) * 1000 : 0;
-    let details = `Angle ${sx(ang)}° (${geo.angleVersHorloge(ang)}) · stick ${etatStick} (${fx(vit, 1)}/s) · ${fx(zoneMs)} ms en zone avant l'appui`;
+    let details = trf("Angle {a}° ({h}) · stick {etat} ({v}/s) · {z} ms en zone avant l'appui",
+      { a: sx(ang), h: geo.angleVersHorloge(ang), etat: tr(etatStick), v: fx(vit, 1), z: fx(zoneMs) });
     const d = this.dureeMs();
     const jeu = this.conf.jeu;
     const sp = this.conf.speedflip;
     if (p !== null) this.etat = "eteint";
 
     if (!geo.depasseZoneMorteDodge(e.x, e.y, jeu.zone_morte_dodge, jeu.forme_zone_morte_dodge)) {
-      return new Retour(`Stick au centre (amplitude ${fx(geo.amplitude(e.x, e.y), 2)}) : ce serait un double saut.`, false, MAUVAIS, { details });
+      return new Retour(trf("Stick au centre (amplitude {a}) : ce serait un double saut.", { a: fx(geo.amplitude(e.x, e.y), 2) }), false, MAUVAIS, { details });
     }
     if (p === null) {
-      return new Retour(`Hors de la zone (${sx(ang)}°) : vise ${g(sp.angle_ideal_min)}–${g(sp.angle_ideal_max)}° à gauche ou à droite.`, false, MAUVAIS, { details });
+      return new Retour(trf("Hors de la zone ({a}°) : vise {min}–{max}° à gauche ou à droite.", { a: sx(ang), min: g(sp.angle_ideal_min), max: g(sp.angle_ideal_max) }), false, MAUVAIS, { details });
     }
     if (t < p[1]) {
       let txt;
       if (d > 0) {
-        txt = etatStick !== "stable" ? "Trop tôt : stick encore en mouvement, attends le feu vert."
-          : `Trop tôt : en zone depuis ${fx(zoneMs)} ms seulement, attends le feu vert.`;
+        txt = etatStick !== "stable" ? tr("Trop tôt : stick encore en mouvement, attends le feu vert.")
+          : trf("Trop tôt : en zone depuis {z} ms seulement, attends le feu vert.", { z: fx(zoneMs) });
       } else {
-        txt = etatStick !== "stable" ? "Trop tôt : stick encore en mouvement. Pose-le, puis saute."
-          : `Trop tôt : en zone depuis ${fx(zoneMs)} ms seulement. Laisse-le se poser.`;
+        txt = etatStick !== "stable" ? tr("Trop tôt : stick encore en mouvement. Pose-le, puis saute.")
+          : trf("Trop tôt : en zone depuis {z} ms seulement. Laisse-le se poser.", { z: fx(zoneMs) });
       }
       return new Retour(txt, false, MAUVAIS, { details });
     }
-    if (d > 0 && t > p[1] + d / 1000) return new Retour(`Trop tard : le feu vert s'était éteint (${d} ms).`, false, MAUVAIS, { details });
+    if (d > 0 && t > p[1] + d / 1000) return new Retour(trf("Trop tard : le feu vert s'était éteint ({d} ms).", { d }), false, MAUVAIS, { details });
     const reaction = (t - p[1]) * 1000;
-    if (d > 0) details += ` · ${fx(reaction)} ms après le feu`;
-    if (this.avance) return new Retour(`Dans la zone ! Appui à ${sx(ang)}° (${geo.angleVersHorloge(ang)}), stick ${etatStick}.`, true, BON, { details });
-    return new Retour(`Feu vert ! Appui à ${sx(ang)}° (${geo.angleVersHorloge(ang)}), stick posé.`, true, BON, { details });
+    if (d > 0) details += " · " + trf("{ms} ms après le feu", { ms: fx(reaction) });
+    const pos = { a: sx(ang), h: geo.angleVersHorloge(ang) };
+    if (this.avance) return new Retour(trf("Dans la zone ! Appui à {a}° ({h}), stick {etat}.", { ...pos, etat: tr(etatStick) }), true, BON, { details });
+    return new Retour(trf("Feu vert ! Appui à {a}° ({h}), stick posé.", pos), true, BON, { details });
   }
 
   dessinerCercle(ctx, ecran, cx, cy, rayon, polices, dernier, maintenant) {
@@ -201,7 +204,7 @@ export class FeuVert extends Exercice {
       for (let i = 0; i <= 20; i++) angles.push(coteStick * (a0 + ((a1 - a0) * reste * i) / 20));
       draw.lines(ctx, [240, 245, 240], false, angles.map((a) => ecran(...geo.pointPolaire(a, 1.0))), 5);
     } else if (this.etat === "eteint") {
-      texte(ctx, polices.get(Math.max(14, Math.floor(rayon / 11)), true), "ressors de la zone", TEXTE_DOUX, [cx, cy + rayon * 0.72], "center");
+      texte(ctx, polices.get(Math.max(14, Math.floor(rayon / 11)), true), tr("ressors de la zone"), TEXTE_DOUX, [cx, cy + rayon * 0.72], "center");
     }
     this._dessinerTrace(ctx, ecran, rayon, polices);
     this._dessinerCancel(ctx, ecran, cx, cy, rayon, polices);
@@ -220,7 +223,7 @@ export class FeuVert extends Exercice {
     const pc = this.entrees.find((e) => e.t >= t2 && e.y < -seuil) ?? null;
     if (pc === null) {
       if (t > t2 + attenteMax) {
-        this.cancel = { niveau: MAUVAIS, titre: "PAS DE CANCEL", detail: `stick pas tiré vers le bas dans les ${fx(attenteMax * 1000)} ms` };
+        this.cancel = { niveau: MAUVAIS, titre: "PAS DE CANCEL", detail: trf("stick pas tiré vers le bas dans les {ms} ms", { ms: fx(attenteMax * 1000) }) };
       }
       return;
     }
@@ -228,57 +231,57 @@ export class FeuVert extends Exercice {
     const avance = avanceCancelMs({ t2, entrees: [...this.entrees] }, this.conf);
     let niv = niveauSeuils(cMs, an.cancel_ideal_max_ms, an.cancel_limite_ms);
     let titre = { [BON]: "BON", [MOYEN]: "UN PEU LENT", [MAUVAIS]: "TROP LENT" }[niv];
-    let detail = `${fx(cMs)} ms après l'appui (bon ≤ ${g(an.cancel_ideal_max_ms)})`;
+    let detail = trf("{ms} ms après l'appui (bon ≤ {bon})", { ms: fx(cMs), bon: g(an.cancel_ideal_max_ms) });
     if (avance !== null && avance < an.avance_bon_min_ms) {
       if (niveauAvance(avance, this.conf) === MAUVAIS) {
         [niv, titre] = [MAUVAIS, "TROP TÔT"];
-        detail = `tiré ${fx(-avance)} ms AVANT l'appui : saute d'abord, puis tire`;
+        detail = trf("tiré {ms} ms AVANT l'appui : saute d'abord, puis tire", { ms: fx(-avance) });
       } else {
-        detail += ` · léger tirer en avance ${sx(avance)} ms, sans gravité`;
+        detail += " · " + trf("léger tirer en avance {ms} ms, sans gravité", { ms: sx(avance) });
       }
     }
     this.cancel = { niveau: niv, titre, detail, point: [pc.x, pc.y] };
   }
 
   _dessinerTrace(ctx, ecran, rayon, polices) {
-    const tr = this.trace;
-    if (tr === null) return;
+    const trc = this.trace;
+    if (trc === null) return;
     const w = Math.max(3, Math.floor(rayon / 60));
-    for (const [pts, coul] of [[tr.avant, COUL_AVANT], [tr.apres, COUL_APRES]]) {
+    for (const [pts, coul] of [[trc.avant, COUL_AVANT], [trc.apres, COUL_APRES]]) {
       if (pts.length >= 2) {
         const ecr = pts.map(([x, y]) => ecran(x, y));
         draw.lines(ctx, FOND, false, ecr, w + 4);
         draw.lines(ctx, coul, false, ecr, w);
       }
     }
-    const [x, y] = tr.appui;
+    const [x, y] = trc.appui;
     const [px, py] = ecran(x, y);
     const r = Math.max(10, Math.floor(rayon / 18));
-    etoile(ctx, tr.reussi ? VERT : ROUGE, [px, py], r);
+    etoile(ctx, trc.reussi ? VERT : ROUGE, [px, py], r);
     const ang = geo.angleDeg(x, y);
-    texte(ctx, polices.get(Math.max(14, Math.floor(rayon / 12)), true), `${sx(ang)}°`, tr.reussi ? VERT : ROUGE,
+    texte(ctx, polices.get(Math.max(14, Math.floor(rayon / 12)), true), `${sx(ang)}°`, trc.reussi ? VERT : ROUGE,
       [px + (x >= 0 ? r + 6 : -r - 6), py], x >= 0 ? "midleft" : "midright");
   }
 
   _dessinerCancel(ctx, ecran, cx, cy, rayon, polices) {
-    const tr = this.trace, c = this.cancel;
+    const trc = this.trace, c = this.cancel;
     if (c !== null && "point" in c) {
       croix(ctx, COULEUR_NIV[c.niveau], ecran(...c.point), Math.max(8, Math.floor(rayon / 22)), Math.max(3, Math.floor(rayon / 60)));
     }
-    if (tr === null) return;
-    const angAppui = `${sx(geo.angleDeg(...tr.appui))}°`;
-    const appui = tr.reussi ? [VERT, "DANS LA ZONE", angAppui] : [ROUGE, "RATÉ", angAppui];
+    if (trc === null) return;
+    const angAppui = `${sx(geo.angleDeg(...trc.appui))}°`;
+    const appui = trc.reussi ? [VERT, tr("DANS LA ZONE"), angAppui] : [ROUGE, tr("RATÉ"), angAppui];
     let cancel;
     if (c === null) cancel = [TEXTE_DOUX, "—", ""];
-    else if ("attente" in c) cancel = [TEXTE_DOUX, "…", "tire vers le bas"];
-    else cancel = [COULEUR_NIV[c.niveau], c.titre, c.detail];
+    else if ("attente" in c) cancel = [TEXTE_DOUX, "…", tr("tire vers le bas")];
+    else cancel = [COULEUR_NIV[c.niveau], tr(c.titre), c.detail];
     const pLib = polices.get(Math.max(13, Math.floor(rayon / 15)));
     const pVal = polices.get(Math.max(18, Math.floor(rayon / 9)), true);
     const pDet = polices.get(Math.max(12, Math.floor(rayon / 17)));
     const x = cx + rayon * ECHELLE_EXT + 12;
     let y = cy + rayon * 0.05;
     for (const [lib, [coul, titre, detail]] of [["Appui", appui], ["Cancel (pour info)", cancel]]) {
-      y = texte(ctx, pLib, lib, TEXTE_DOUX, [x, y]).bottom;
+      y = texte(ctx, pLib, tr(lib), TEXTE_DOUX, [x, y]).bottom;
       y = texte(ctx, pVal, titre, coul, [x, y]).bottom;
       for (const morceau of detail.split(" · ")) {
         if (morceau) y = texte(ctx, pDet, morceau, coul === TEXTE_DOUX ? TEXTE_DOUX : coul, [x, y]).bottom;

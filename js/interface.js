@@ -7,6 +7,9 @@ import * as icones from "./icones.js";
 import { JAUNE, ROUGE, VERT } from "./theme.js";
 import { FenetreParametres } from "./reglages.js";
 import { versionComplete } from "./version.js";
+import * as langue from "./langue.js";
+import { tr, trf, trn } from "./langue.js";
+import { traduirePage } from "./traduction_page.js";
 
 const $ = (sel, racine = document) => racine.querySelector(sel);
 const $$ = (sel, racine = document) => [...racine.querySelectorAll(sel)];
@@ -18,7 +21,7 @@ export function sansRaccourcis(txt) {
 
 function nomCourt(nom) {
   const n = (nom || "").replace(/\s*\((?:STANDARD GAMEPAD|Vendor|XInput)[^)]*\)\s*/gi, " ").trim();
-  return n || "Manette";
+  return n || tr("Manette");
 }
 
 function memeCouleur(a, b) {
@@ -32,7 +35,7 @@ export class Interface {
     this.racine = $("#appli");
     this._cache = new Map();
     icones.poser();
-    $("#version-menu").textContent = `Analyseur de speedflip ${versionComplete()}`;
+    this._langue = null;               // langue des textes de la page (retraduits quand elle change)
     this.parametres = new FenetreParametres(app, {
       touches: () => this.commande("touches"),
       vue_brute: () => this.commande("vue_brute"),
@@ -143,6 +146,7 @@ export class Interface {
     else if (cmd === "importer") $("#fichiers-import").click();
     else if (cmd === "raccourcis") this.ouvrirRaccourcis();
     else if (cmd === "frequence") window.open("test-frequence.html", "_blank", "noopener");
+    else if (cmd === "langue") app.ouvrirLangue();
     if (cmd === "touches" || cmd === "vue_brute") this.parametres.fermer();
   }
 
@@ -150,7 +154,7 @@ export class Interface {
     const app = this.app;
     fichiers = fichiers.filter((f) => f.name.toLowerCase().endsWith(".jsonl"));
     if (!fichiers.length) {
-      app.dire("Choisis des fichiers .jsonl (dossier sessions de l'appli Windows).");
+      app.dire(tr("Choisis des fichiers .jsonl (dossier sessions de l'appli Windows)."));
       return;
     }
     let n = 0, s = 0, deja = 0;
@@ -159,7 +163,8 @@ export class Interface {
       if (r.deja) deja++;
       else { s++; n += r.n; }
     }
-    app.dire(`Import : ${s} session${s > 1 ? "s" : ""}, ${n} tentative${n > 1 ? "s" : ""}` + (deja ? ` (${deja} déjà présente${deja > 1 ? "s" : ""})` : "") + ".", 6);
+    app.dire(tr("Import : ") + trn(s, "{n} session", "{n} sessions") + ", " + trn(n, "{n} tentative", "{n} tentatives")
+      + (deja ? " (" + trn(deja, "{n} déjà présente", "{n} déjà présentes") + ")" : "") + ".", 6);
     this.parametres.fermer();
     this.vueSession("historique");
   }
@@ -182,9 +187,21 @@ export class Interface {
     });
   }
 
+  /** Textes fixes de la page dans la langue choisie (au démarrage et après chaque changement). */
+  _traduire() {
+    if (this._langue === langue.actuelle()) return;
+    this._langue = langue.actuelle();
+    traduirePage(document.body);
+    document.title = trf("Analyseur de speedflip {version}", { version: versionComplete() });
+    $("#version-menu").textContent = document.title;
+    this.parametres.retraduire();
+    this._cache.clear();                 // tous les textes dynamiques sont réécrits
+  }
+
   maj() {
     const app = this.app;
-    const verrou = app.ecran_touches !== null;
+    this._traduire();
+    const verrou = app.ecran_touches !== null || app.ecran_langue !== null;
     this._classe(this.racine, "verrou", verrou);
 
     for (const b of $$(".onglets [data-onglet]")) this._attr(b, "aria-selected", String(b.dataset.onglet === app.onglet));
@@ -195,13 +212,14 @@ export class Interface {
     const info = app.source.info;
     const pastille = $("#etat-manette");
     let etatM, nom, freq = "", titre;
-    if (!info.processus_vivant) [etatM, nom, titre] = ["ko", "Navigateur non compatible", "Lecture de la manette impossible : utilise Chrome ou Edge."];
+    if (!info.processus_vivant) [etatM, nom, titre] = ["ko", tr("Navigateur non compatible"), tr("Lecture de la manette impossible : utilise Chrome ou Edge.")];
     else if (info.connectee) {
       etatM = "ok";
       nom = nomCourt(info.nom);
       freq = app.intervalle_ms ? `${Math.round(1000 / app.intervalle_ms)} Hz` : "";
-      titre = `${info.nom}\n${freq ? `Manette ≈ ${freq}` : "Bouge le stick pour mesurer la fréquence de la manette"} · lecture ${Math.round(info.frequence_hz)} Hz\nClic : réglages de la manette`;
-    } else [etatM, nom, titre] = ["", "Aucune manette", "Branche la manette et appuie sur un bouton.\nClic : réglages de la manette"];
+      titre = `${info.nom}\n${freq ? trf("Manette ≈ {freq}", { freq }) : tr("Bouge le stick pour mesurer la fréquence de la manette")} · `
+        + trf("lecture {hz} Hz", { hz: Math.round(info.frequence_hz) }) + "\n" + tr("Clic : réglages de la manette");
+    } else [etatM, nom, titre] = ["", tr("Aucune manette"), tr("Branche la manette et appuie sur un bouton.") + "\n" + tr("Clic : réglages de la manette")];
     this._poser("m:etat", etatM, (v) => { pastille.classList.toggle("ok", v === "ok"); pastille.classList.toggle("ko", v === "ko"); });
     this._poser("m:nom", nom, (v) => { $(".nom", pastille).textContent = v; });
     this._poser("m:freq", freq, (v) => { $(".freq", pastille).textContent = v; });
@@ -210,7 +228,7 @@ export class Interface {
     this._poser("pe", app.plein_ecran, (v) => {
       const b = $("#btn-plein-ecran");
       icones.changer(b, v ? "reduire" : "agrandir");
-      b.title = v ? "Quitter le plein écran (T)" : "Plein écran (T)";
+      b.title = v ? tr("Quitter le plein écran (T)") : tr("Plein écran (T)");
     });
 
     if (app.onglet === "tentative") this._majTentative();
@@ -234,8 +252,8 @@ export class Interface {
     this._classe(g("direct"), "actif", enDirect);
     this._attr(g("precedente"), "disabled", auRalenti ? false : r !== null ? r.index <= 0 : serie.length === 0);
     this._attr(g("suivante"), "disabled", auRalenti ? false : r === null || r.index >= r.tentatives.length - 1);
-    this._attr(g("precedente"), "title", auRalenti ? "Image précédente (←)" : "Tentative précédente (←)");
-    this._attr(g("suivante"), "title", auRalenti ? "Image suivante (→)" : "Tentative suivante (→)");
+    this._attr(g("precedente"), "title", auRalenti ? tr("Image précédente (←)") : tr("Tentative précédente (←)"));
+    this._attr(g("suivante"), "title", auRalenti ? tr("Image suivante (→)") : tr("Tentative suivante (→)"));
     this._classe(g("ralenti"), "actif-jaune", auRalenti);
     this._attr(g("ralenti"), "disabled", montree === null || montree.t_fin === null);
     this._classe(g("compte"), "actif", app.compte.actif);
@@ -243,7 +261,7 @@ export class Interface {
     const objectif = app.conf.entrainement.objectif_serie;
     this._classe(g("objectif"), "actif", app.objectif_actif && objectif > 0);
     this._attr(g("objectif"), "disabled", objectif <= 0);
-    this._attr(g("objectif"), "title", objectif > 0 ? `Objectif : ${objectif} réussites d'affilée (O)` : "Objectif désactivé (Paramètres › Entraînement)");
+    this._attr(g("objectif"), "title", objectif > 0 ? trf("Objectif : {n} réussites d'affilée (O)", { n: objectif }) : tr("Objectif désactivé (Paramètres › Entraînement)"));
     this._attr(g("fin_match"), "hidden", !app.mode_match);
   }
 
@@ -254,7 +272,7 @@ export class Interface {
       this._attr(b, "aria-checked", String(b.dataset.vue === vue));
       if (b.dataset.vue === "rapport") {
         this._attr(b, "disabled", app.rapport === null);
-        this._attr(b, "title", app.rapport === null ? "Pas encore de rapport : passe en mode Match, puis « Fin de match »" : "Rapport du dernier match");
+        this._attr(b, "title", app.rapport === null ? tr("Pas encore de rapport : passe en mode Match, puis « Fin de match »") : tr("Rapport du dernier match"));
       }
     }
     const g = (c) => this._btn("session", c);
@@ -272,8 +290,11 @@ export class Interface {
 
   _majEtat(verrou) {
     let txt, classe = "";
-    if (verrou) {
-      txt = "Touches de la manette : suis les consignes à l'écran";
+    if (this.app.ecran_langue !== null) {
+      txt = "Langue  ·  Language";
+      classe = "jaune";
+    } else if (verrou) {
+      txt = tr("Touches de la manette : suis les consignes à l'écran");
       classe = "jaune";
     } else {
       const [info, coul] = this.app.etatBarre();

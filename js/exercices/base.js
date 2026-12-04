@@ -5,6 +5,7 @@
 import * as geo from "../geometrie.js";
 import { BON, INFO, MAUVAIS, niveauAngle } from "../analyse.js";
 import { fx, sx } from "../outils.js";
+import { tr, trf, trn } from "../langue.js";
 
 export class Retour {
   constructor(texte, reussi = null, niveau = INFO, { score = null, details = "" } = {}) {
@@ -38,7 +39,7 @@ export class Exercice {
   }
 
   explicationAvance() {
-    return "Le flip doit seulement partir dans la zone diagonale, sans arrêt du stick.";
+    return tr("Le flip doit seulement partir dans la zone diagonale, sans arrêt du stick.");
   }
 
   niveauxUtiles() {
@@ -91,14 +92,14 @@ export class Exercice {
     if (this._serie_niveau >= this.pour_monter && this.niveau < this.nb_niveaux) {
       this.niveau += 1;
       this._serie_niveau = 0;
-      r.texte += ` Niveau ${this.niveau} : ${this.libelleNiveau()}`;
+      r.texte += " " + trf("Niveau {n} : {quoi}", { n: this.niveau, quoi: this.libelleNiveau() });
     }
   }
 
   texteProgression() {
     if (this.pour_monter <= 0 || this.niveau >= this.nb_niveaux || !this.niveauxUtiles()) return "";
     const reste = this.pour_monter - this._serie_niveau;
-    return ` Niveau suivant : encore ${reste} réussite${reste > 1 ? "s" : ""} d'affilée.`;
+    return " " + trn(reste, "Niveau suivant : encore {n} réussite d'affilée.", "Niveau suivant : encore {n} réussites d'affilée.");
   }
 }
 
@@ -110,7 +111,7 @@ export class Apercu extends Exercice {
   }
 
   consigne() {
-    return "Bientôt disponible. Aperçu du cadre : chaque appui sur Saut compte comme un essai, réussi si le stick est dans la zone diagonale idéale (vert).";
+    return tr("Bientôt disponible. Aperçu du cadre : chaque appui sur Saut compte comme un essai, réussi si le stick est dans la zone diagonale idéale (vert).");
   }
 
   traiter(e) {
@@ -118,9 +119,10 @@ export class Apercu extends Exercice {
     const jeu = this.conf.jeu;
     const ang = geo.angleDeg(e.x, e.y);
     if (!geo.depasseZoneMorteDodge(e.x, e.y, jeu.zone_morte_dodge, jeu.forme_zone_morte_dodge)) {
-      return new Retour(`Appui stick au centre (amplitude ${fx(geo.amplitude(e.x, e.y), 2)}) : ce serait un double saut`, false, MAUVAIS);
+      return new Retour(trf("Appui stick au centre (amplitude {a}) : ce serait un double saut", { a: fx(geo.amplitude(e.x, e.y), 2) }), false, MAUVAIS);
     }
-    if (niveauAngle(ang, this.conf) === BON) return new Retour(`Appui à ${sx(ang)}° (${geo.angleVersHorloge(ang)}) : dans la zone idéale`, true, BON);
-    return new Retour(`Appui à ${sx(ang)}° (${geo.angleVersHorloge(ang)}) : hors de la zone idéale`, false, MAUVAIS);
+    const pos = { a: sx(ang), h: geo.angleVersHorloge(ang) };
+    if (niveauAngle(ang, this.conf) === BON) return new Retour(trf("Appui à {a}° ({h}) : dans la zone idéale", pos), true, BON);
+    return new Retour(trf("Appui à {a}° ({h}) : hors de la zone idéale", pos), false, MAUVAIS);
   }
 }

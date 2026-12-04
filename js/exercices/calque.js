@@ -9,6 +9,7 @@ import { JAUNE, LIGNE, PANNEAU, TEXTE, TEXTE_DOUX, Rect, avecAlpha, draw, etoile
 import { Exercice, Retour } from "./base.js";
 import { enZone } from "./outils.js";
 import { dist, fx, sx } from "../outils.js";
+import { tr, trf } from "../langue.js";
 
 const COUL_AVANT = [255, 215, 60];
 const COUL_APRES = [255, 95, 185];
@@ -113,7 +114,7 @@ export class Calque extends Exercice {
     if (this.source === "meilleure") {
       const m = this.calqueMeilleure();
       if (m !== null) return m;
-      this.message_source = "Pas encore de tentative réelle dans la Session : calque idéal.";
+      this.message_source = tr("Pas encore de tentative réelle dans la Session : calque idéal.");
     }
     return this.calqueIdeal();
   }
@@ -166,13 +167,13 @@ export class Calque extends Exercice {
   }
 
   explicationAvance() {
-    return "Calque : l'appui n'a plus besoin d'être pile sur l'étoile, n'importe où dans la zone diagonale suffit. La forme du tracé compte toujours.";
+    return tr("Calque : l'appui n'a plus besoin d'être pile sur l'étoile, n'importe où dans la zone diagonale suffit. La forme du tracé compte toujours.");
   }
 
   consigne() {
-    const cote = this.cote < 0 ? "gauche (11 h)" : "droite (1 h)";
-    const appui = this.avance ? "2e saut dans la zone diagonale (mode avancé)" : "2e saut sur l'étoile";
-    return `Suis le calque ${cote} : 1er saut, trace la montée jaune, ${appui}, puis la descente rose. Côté : croix ←/→ · calque idéal / ma meilleure : croix ↑/↓ (ou clic).`;
+    const cote = this.cote < 0 ? tr("gauche (11 h)") : tr("droite (1 h)");
+    const appui = this.avance ? tr("2e saut dans la zone diagonale (mode avancé)") : tr("2e saut sur l'étoile");
+    return trf("Suis le calque {cote} : 1er saut, trace la montée jaune, {appui}, puis la descente rose. Côté : croix ←/→ · calque idéal / ma meilleure : croix ↑/↓ (ou clic).", { cote, appui });
   }
 
   tentativeAffichee() {
@@ -200,7 +201,7 @@ export class Calque extends Exercice {
     this.evaluee = t;
     this.suivie = t;
     if (t.type === SAUT_SIMPLE || t.t2 === null) {
-      return new Retour("Pas de 2e saut : le calque se termine par un appui sur l'étoile puis la descente.", false, MAUVAIS);
+      return new Retour(tr("Pas de 2e saut : le calque se termine par un appui sur l'étoile puis la descente."), false, MAUVAIS);
     }
     const c = this.c;
     const [ptsC, iC] = this.calque();
@@ -220,26 +221,31 @@ export class Calque extends Exercice {
     }
     const score = (1 - c.poids_appui) * forme + c.poids_appui * scoreAppui;
     const ang = t.angle2;
-    let details = `Score ${fx(score)} · montée écart ${fx(eMontee, 2)} · descente écart ${fx(eDescente, 2)} · appui à ${sx(ang)}° (${geo.angleVersHorloge(ang)}), à ${fx(dAppui, 2)} de l'étoile`;
+    let details = trf("Score {s} · montée écart {m} · descente écart {d} · appui à {a}° ({h}), à {e} de l'étoile",
+      { s: fx(score), m: fx(eMontee, 2), d: fx(eDescente, 2), a: sx(ang), h: geo.angleVersHorloge(ang), e: fx(dAppui, 2) });
     if (this.message_source) details += " · " + this.message_source;
 
     if (t.type === DOUBLE_SAUT) {
-      return new Retour(`Double saut : au 2e saut le stick était trop près du centre (amplitude ${fx(t.amplitude2, 2)}).`, false, MAUVAIS, { score, details });
+      return new Retour(trf("Double saut : au 2e saut le stick était trop près du centre (amplitude {a}).", { a: fx(t.amplitude2, 2) }), false, MAUVAIS, { score, details });
     }
     if (!appuiOk) {
       const sAppui = abscisse(appui, ptsC);
       const sCible = longueur(ptsC.slice(0, iC + 1));
       let txt;
-      if (sAppui < sCible - 0.05) txt = "Appui trop tôt sur le tracé : tu n'étais pas encore arrivé " + (this.avance ? "dans la zone diagonale." : "sur l'étoile.");
-      else if (sAppui > sCible + 0.05) txt = "Appui trop tard sur le tracé : tu redescendais déjà. Saute " + (this.avance ? "dans la zone" : "sur l'étoile") + ", PUIS tire.";
-      else if (this.avance) txt = `Appui hors de la zone diagonale (${sx(ang)}°) : saute pendant que le stick y passe.`;
-      else txt = `Appui à côté de l'étoile (${sx(ang)}°) : pose le stick sur le point d'appui.`;
+      if (sAppui < sCible - 0.05) {
+        txt = this.avance ? tr("Appui trop tôt sur le tracé : tu n'étais pas encore arrivé dans la zone diagonale.")
+          : tr("Appui trop tôt sur le tracé : tu n'étais pas encore arrivé sur l'étoile.");
+      } else if (sAppui > sCible + 0.05) {
+        txt = this.avance ? tr("Appui trop tard sur le tracé : tu redescendais déjà. Saute dans la zone, PUIS tire.")
+          : tr("Appui trop tard sur le tracé : tu redescendais déjà. Saute sur l'étoile, PUIS tire.");
+      } else if (this.avance) txt = trf("Appui hors de la zone diagonale ({a}°) : saute pendant que le stick y passe.", { a: sx(ang) });
+      else txt = trf("Appui à côté de l'étoile ({a}°) : pose le stick sur le point d'appui.", { a: sx(ang) });
       return new Retour(txt, false, MAUVAIS, { score, details });
     }
-    if (score >= c.seuil_reussite) return new Retour(`Tracé suivi ! (score ${fx(score)})`, true, BON, { score, details });
+    if (score >= c.seuil_reussite) return new Retour(trf("Tracé suivi ! (score {s})", { s: fx(score) }), true, BON, { score, details });
     const txt = eMontee >= eDescente
-      ? `Montée irrégulière (écart ${fx(eMontee, 2)}) : suis le tracé jaune jusqu'à l'étoile.`
-      : `Descente irrégulière (écart ${fx(eDescente, 2)}) : tire en suivant le tracé rose.`;
+      ? trf("Montée irrégulière (écart {e}) : suis le tracé jaune jusqu'à l'étoile.", { e: fx(eMontee, 2) })
+      : trf("Descente irrégulière (écart {e}) : tire en suivant le tracé rose.", { e: fx(eDescente, 2) });
     return new Retour(txt, false, MOYEN, { score, details });
   }
 
@@ -257,8 +263,8 @@ export class Calque extends Exercice {
   }
 
   dessinerBandeau(ctx, rect, polices) {
-    const groupes = [["Côté", "cote", [[-1, "Gauche 11 h"], [1, "Droite 1 h"]]],
-      ["Calque", "source", [["ideal", "Idéal"], ["meilleure", "Ma meilleure"]]]];
+    const groupes = [[tr("Côté"), "cote", [[-1, tr("Gauche 11 h")], [1, tr("Droite 1 h")]]],
+      [tr("Calque"), "source", [["ideal", tr("Idéal")], ["meilleure", tr("Ma meilleure")]]]];
     let taille = Math.max(13, Math.floor(rect.height / 3));
     let p;
     while (taille > 11) {
@@ -286,7 +292,7 @@ export class Calque extends Exercice {
       x += 28;
     }
     if (this.source === "meilleure" && this.calqueMeilleure() === null) {
-      texte(ctx, polices.get(Math.max(12, Math.floor(rect.height / 4))), "(aucune tentative réelle : idéal)", TEXTE_DOUX, [x, rect.centery], "midleft");
+      texte(ctx, polices.get(Math.max(12, Math.floor(rect.height / 4))), tr("(aucune tentative réelle : idéal)"), TEXTE_DOUX, [x, rect.centery], "midleft");
     }
   }
 }

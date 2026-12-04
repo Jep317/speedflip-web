@@ -11,6 +11,7 @@
 // Sauvegardé dans le navigateur (localStorage), écrit par l'écran d'assignation.
 
 import * as geo from "./geometrie.js";
+import { tr, trf } from "./langue.js";
 
 const CLE_TOUCHES = "speedflip_touches";
 
@@ -131,8 +132,8 @@ export function detecterAppui(repos, courant, axesExclus = []) {
 }
 
 export function decrire(liaison) {
-  if (!liaison) return "aucune";
-  if (liaison.type === "bouton") return `bouton ${liaison.index}`;
-  if (liaison.type === "axe") return `gâchette (axe ${liaison.index})`;
-  return `croix [${liaison.valeur.join(", ")}]`;
+  if (!liaison) return tr("aucune");
+  if (liaison.type === "bouton") return trf("bouton {i}", { i: liaison.index });
+  if (liaison.type === "axe") return trf("gâchette (axe {i})", { i: liaison.index });
+  return trf("croix {v}", { v: `[${liaison.valeur.join(", ")}]` });
 }

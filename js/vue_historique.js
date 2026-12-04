@@ -3,10 +3,14 @@
 import { JAUNE, LIGNE, ORANGE, PANNEAU, ROUGE, TEXTE, TEXTE_DOUX, VERT, Rect, draw, texte } from "./theme.js";
 import { couleurScore, graphe, niv, nivAvance } from "./vue_session.js";
 import { fx, sx } from "./outils.js";
+import { anglais, tr } from "./langue.js";
+
+const MOIS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export function dateCourte(iso) {
   const m = typeof iso === "string" && iso.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
-  return m ? `${m[3]}/${m[2]} ${m[4]}:${m[5]}` : iso || "?";
+  if (!m) return iso || "?";
+  return anglais() ? `${MOIS_EN[Number(m[2]) - 1]} ${m[3]}, ${m[4]}:${m[5]}` : `${m[3]}/${m[2]} ${m[4]}:${m[5]}`;
 }
 
 /** Tableau des sessions + courbes d'évolution. Renvoie [[rect de ligne, index]] pour les clics. */
@@ -21,8 +25,8 @@ export function dessiner(ctx, rect, conf, polices, sessions, selection, cheminCo
   const ls = Math.trunc(p.get_linesize() * 1.2);
   const x = tab.left + 16;
   let y = tab.top + 10;
-  texte(ctx, pTitre, "Historique des sessions", TEXTE, [x, y]);
-  texte(ctx, p, "[↑/↓] choisir · [Entrée] revoir · [H] retour aux stats · glisse ici des .jsonl de l'appli Windows", TEXTE_DOUX,
+  texte(ctx, pTitre, tr("Historique des sessions"), TEXTE, [x, y]);
+  texte(ctx, p, tr("[↑/↓] choisir · [Entrée] revoir · [H] retour aux stats · glisse ici des .jsonl de l'appli Windows"), TEXTE_DOUX,
     [tab.right - 16, y + 4], "topright");
   y += pTitre.get_linesize() + 8;
   const colonnes = [["Date", 0.0, "topleft"], ["Tentatives", 0.30, "midtop"], ["Réussite", 0.43, "midtop"],
@@ -30,12 +34,12 @@ export function dessiner(ctx, rect, conf, polices, sessions, selection, cheminCo
   const largeur = tab.width - 32;
   const col = (f) => x + largeur * f;
 
-  for (const [lib, f, ancre] of colonnes) texte(ctx, p, lib, TEXTE_DOUX, [col(f), y], ancre);
+  for (const [lib, f, ancre] of colonnes) texte(ctx, p, tr(lib), TEXTE_DOUX, [col(f), y], ancre);
   y += ls;
   draw.line(ctx, LIGNE, [x, y - 4], [tab.right - 16, y - 4], 1);
   const lignesRects = [];
   if (!sessions.length) {
-    texte(ctx, p, "Aucune session enregistrée pour l'instant : chaque tentative est sauvegardée dans ce navigateur.", TEXTE_DOUX, [x, y]);
+    texte(ctx, p, tr("Aucune session enregistrée pour l'instant : chaque tentative est sauvegardée dans ce navigateur."), TEXTE_DOUX, [x, y]);
   } else {
     const place = Math.max(1, Math.floor((tab.bottom - 10 - y) / ls));
     const sel = selection === null ? sessions.length - 1 : selection;
@@ -48,7 +52,7 @@ export function dessiner(ctx, rect, conf, polices, sessions, selection, cheminCo
         draw.rect(ctx, JAUNE, r, 1, 6);
       }
       lignesRects.push([r, i]);
-      const nom = dateCourte(s.debut) + (s.chemin === cheminCourant ? "  (en cours)" : "");
+      const nom = dateCourte(s.debut) + (s.chemin === cheminCourant ? "  (" + tr("en cours") + ")" : "");
       const valeurs = [
         [nom, TEXTE],
         [String(s.n), TEXTE],

@@ -5,6 +5,7 @@ import * as vueStick from "./vue_stick.js";
 import { DOUBLE_SAUT, FLIP } from "./detection.js";
 import { LIGNE, ORANGE, PANNEAU, ROUGE, TEXTE, TEXTE_DOUX, VERT, Rect, draw, rond, texte } from "./theme.js";
 import { fx, sx } from "./outils.js";
+import { tr, trf } from "./langue.js";
 
 export const NB_GRAPHE = 30;
 
@@ -34,10 +35,10 @@ export function dessiner(ctx, rect, conf, polices, tentatives, b, modeMatch) {
 
   const hTuile = Math.max(78, Math.trunc(rect.height * 0.13));
   const tuiles = [];
-  tuiles.push(["Tentatives", `${b.n}`, modeMatch ? "en mode match" : "cette série", TEXTE]);
-  tuiles.push(["Réussite", b.n ? `${fx(b.taux)} %` : "—", `${b.reussites}/${b.n} (score ≥ ${conf.session.seuil_reussite})`,
+  tuiles.push(["Tentatives", `${b.n}`, modeMatch ? tr("en mode match") : tr("cette série"), TEXTE]);
+  tuiles.push(["Réussite", b.n ? `${fx(b.taux)} %` : "—", `${b.reussites}/${b.n} ` + trf("(score ≥ {s})", { s: conf.session.seuil_reussite }),
     b.taux >= 70 ? VERT : b.taux >= 40 ? ORANGE : b.n ? ROUGE : TEXTE_DOUX]);
-  tuiles.push(["Série réussie", `${b.serie_actuelle}`, `record : ${b.meilleure_serie}`, b.serie_actuelle >= 3 ? VERT : TEXTE]);
+  tuiles.push(["Série réussie", `${b.serie_actuelle}`, trf("record : {n}", { n: b.meilleure_serie }), b.serie_actuelle >= 3 ? VERT : TEXTE]);
   let [v, e] = fmt(b.score_10);
   tuiles.push(["Score · 10 dern.", v, e, b.score_10 ? couleurScore(b.score_10.moyenne) : TEXTE_DOUX]);
   [v, e] = fmt(b.angle_10, "°");
@@ -51,6 +52,7 @@ export function dessiner(ctx, rect, conf, polices, tentatives, b, modeMatch) {
   const larg = (rect.width - marge * (tuiles.length - 1)) / tuiles.length;
   const dispo = larg - 20;
   let tLib = Math.max(12, Math.trunc(hTuile * 0.17));
+  for (const tu of tuiles) tu[0] = tr(tu[0]);
   while (tLib > 10 && Math.max(...tuiles.flatMap((tu) => [tu[0], tu[2]].map((s) => polices.get(tLib).size(s)[0]))) > dispo) tLib -= 1;
   let tVal = Math.max(20, Math.trunc(hTuile * 0.36));
   while (tVal > 14 && Math.max(...tuiles.map((tu) => polices.get(tVal, true).size(tu[1])[0])) > dispo) tVal -= 1;
@@ -93,7 +95,7 @@ export function dessiner(ctx, rect, conf, polices, tentatives, b, modeMatch) {
 function nuage(ctx, rect, conf, polices, tentatives, b) {
   draw.rect(ctx, PANNEAU, rect, 0, 12);
   const pTitre = polices.get(Math.max(16, Math.min(18, Math.floor(rect.height / 20))), true);
-  texte(ctx, pTitre, "Points de flip (2e saut)", TEXTE, [rect.left + 14, rect.top + 10]);
+  texte(ctx, pTitre, tr("Points de flip (2e saut)"), TEXTE, [rect.left + 14, rect.top + 10]);
   const haut = pTitre.get_linesize() + 14;
   const rayon = Math.trunc(Math.min(rect.width, rect.height - haut) / 2 / vueStick.ECHELLE_EXT);
   const cx = rect.centerx, cy = rect.top + haut + Math.floor((rect.height - haut) / 2);
@@ -125,7 +127,7 @@ function nuage(ctx, rect, conf, polices, tentatives, b) {
     rond(ctx, TEXTE, point(t), rPt + 3);
     draw.circle(ctx, couleurScore(t.analyse.score), point(t).map(Math.trunc), rPt);
   } else {
-    texte(ctx, polices.get(14), "aucune tentative", TEXTE_DOUX, [cx, cy + Math.floor(rayon / 2)], "center");
+    texte(ctx, polices.get(14), tr("aucune tentative"), TEXTE_DOUX, [cx, cy + Math.floor(rayon / 2)], "center");
   }
 }
 
@@ -138,12 +140,12 @@ function gaucheDroite(ctx, rect, conf, polices, b) {
   const ls = Math.trunc(Math.min(p.get_linesize() * 1.25, lsCible));
   const x = rect.left + 16;
   let y = rect.top + 8;
-  texte(ctx, pTitre, "Gauche / droite", TEXTE, [x, y]);
+  texte(ctx, pTitre, tr("Gauche / droite"), TEXTE, [x, y]);
   y += Math.min(pTitre.get_linesize() + 4, ls);
   const cg = rect.left + rect.width * 0.55;
   const cd = rect.left + rect.width * 0.85;
-  texte(ctx, p, "à gauche (11 h)", TEXTE_DOUX, [cg, y], "midtop");
-  texte(ctx, p, "à droite (1 h)", TEXTE_DOUX, [cd, y], "midtop");
+  texte(ctx, p, tr("à gauche (11 h)"), TEXTE_DOUX, [cg, y], "midtop");
+  texte(ctx, p, tr("à droite (1 h)"), TEXTE_DOUX, [cd, y], "midtop");
   y += ls;
   draw.line(ctx, LIGNE, [x, y - 4], [rect.right - 16, y - 4], 1);
   const sp = conf.speedflip, an = conf.analyse;
@@ -167,7 +169,7 @@ function gaucheDroite(ctx, rect, conf, polices, b) {
 
   for (const [lib, cle] of [["Flips", "n"], ["Réussite", "taux"], ["Score moyen", "score"], ["|Angle| moyen", "angle"],
     ["Cancel moyen", "cancel"], ["Avance du cancel", "avance"], ["Stick stable au 2e appui", "stable"]]) {
-    texte(ctx, p, lib, TEXTE_DOUX, [x, y]);
+    texte(ctx, p, tr(lib), TEXTE_DOUX, [x, y]);
     for (const [cote, cx] of [["gauche", cg], ["droite", cd]]) {
       const [val, coul] = cellule(cote, cle);
       texte(ctx, p, val, coul, [cx, y], "midtop");
@@ -176,7 +178,7 @@ function gaucheDroite(ctx, rect, conf, polices, b) {
   }
   const pNote = polices.get(Math.max(11, taille - 2));
   if (y + pNote.get_linesize() < rect.bottom - 4) {
-    texte(ctx, pNote, "± = écart-type : plus il est petit, plus tu es régulier.", TEXTE_DOUX, [x, y]);
+    texte(ctx, pNote, tr("± = écart-type : plus il est petit, plus tu es régulier."), TEXTE_DOUX, [x, y]);
   }
 }
 
@@ -189,11 +191,11 @@ function preOrientation(ctx, rect, conf, polices, b) {
   const ls = Math.trunc(Math.min(p.get_linesize() * 1.2, lsCible));
   const x = rect.left + 16;
   let y = rect.top + 8;
-  texte(ctx, pTitre, "Pré-orientation (flips)", TEXTE, [x, y]);
+  texte(ctx, pTitre, tr("Pré-orientation (flips)"), TEXTE, [x, y]);
   y += Math.min(pTitre.get_linesize() + 2, ls);
   const sp = conf.speedflip, an = conf.analyse;
   const colonnes = [["Flips", 0.42], ["Score", 0.57], ["|Angle|", 0.73], ["Cancel", 0.89]];
-  for (const [lib, f] of colonnes) texte(ctx, p, lib, TEXTE_DOUX, [rect.left + rect.width * f, y], "midtop");
+  for (const [lib, f] of colonnes) texte(ctx, p, tr(lib), TEXTE_DOUX, [rect.left + rect.width * f, y], "midtop");
   y += ls;
   draw.line(ctx, LIGNE, [x, y - 3], [rect.right - 16, y - 3], 1);
   const lignes = [["Sans", "sans"], ["Avec", "avec"], ["  · horizontale", "horizontale"], ["  · vers le bas", "bas"]];
@@ -201,7 +203,7 @@ function preOrientation(ctx, rect, conf, polices, b) {
   for (const [lib, cle] of lignes) {
     if (y + p.get_linesize() > rect.bottom - 2) break;
     const d = po[cle];
-    texte(ctx, p, lib.trim() === lib ? lib : lib, lib.startsWith(" ") ? TEXTE_DOUX : TEXTE, [x, y]);
+    texte(ctx, p, tr(lib), lib.startsWith(" ") ? TEXTE_DOUX : TEXTE, [x, y]);
     let cellules;
     if (!d || d.n === 0) cellules = [[d ? "0" : "—", TEXTE_DOUX], ["—", TEXTE_DOUX], ["—", TEXTE_DOUX], ["—", TEXTE_DOUX]];
     else {
@@ -219,7 +221,7 @@ export function graphe(ctx, rect, polices, titre, points, ymin, ymax, bande = nu
   draw.rect(ctx, PANNEAU, rect, 0, 12);
   const pTitre = polices.get(Math.max(14, Math.min(18, Math.floor(rect.height / 12))), true);
   const p = polices.get(Math.max(11, Math.min(14, Math.floor(rect.height / 16))));
-  texte(ctx, pTitre, titre, TEXTE, [rect.left + 14, rect.top + 8]);
+  texte(ctx, pTitre, tr(titre), TEXTE, [rect.left + 14, rect.top + 8]);
   const zone = new Rect(rect.left + 40, rect.top + 14 + pTitre.get_linesize(), rect.width - 54, rect.height - 26 - pTitre.get_linesize());
   if (zone.height < 20) return;
   const Y = (v) => zone.bottom - ((Math.max(ymin, Math.min(ymax, v)) - ymin) / (ymax - ymin)) * zone.height;

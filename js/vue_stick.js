@@ -8,6 +8,7 @@ import { DOUBLE_SAUT, EN_COURS, FLIP } from "./detection.js";
 import { FOND, JAUNE, LIGNE, ORANGE, PANNEAU, ROUGE, TEXTE, TEXTE_DOUX, VERT, ZONE_CANCEL, ZONE_IDEALE,
   avecAlpha, croix, draw, etoile, melange, rond, texte } from "./theme.js";
 import { fx, g, sx } from "./outils.js";
+import { tr, trf } from "./langue.js";
 
 const HAUT_TITRE = 56;
 const HAUT_LEGENDE = 70;
@@ -30,11 +31,11 @@ export function dessiner(ctx, rect, conf, polices, tentative, trainee, dernier, 
   anneauReperes(ctx, ecran, rayon, conf, tentative, precedentes, dernier);
   if (fantome !== null && fantome !== tentative) {
     dessinerFantome(ctx, ecran, fantome, rayon);
-    texte(ctx, polices.get(Math.max(12, Math.floor(rayon / 16))), `fantôme : meilleure tentative (n° ${fantome.numero}, ${fantome.analyse.score})`,
+    texte(ctx, polices.get(Math.max(12, Math.floor(rayon / 16))), trf("fantôme : meilleure tentative (n° {n}, {score})", { n: fantome.numero, score: fantome.analyse.score }),
       [130, 130, 150], [rect.left + 16, rect.top + 14 + Math.max(17, Math.floor(rect.height / 24)) * 1.4]);
   }
 
-  const titre = tentative === null ? "Stick gauche — en direct" : `Tentative n° ${tentative.numero}`;
+  const titre = tentative === null ? tr("Stick gauche — en direct") : trf("Tentative n° {n}", { n: tentative.numero });
   texte(ctx, polices.get(Math.max(17, Math.floor(rect.height / 24)), true), titre, TEXTE, [rect.left + 16, rect.top + 12]);
 
   if (tentative !== null) {
@@ -151,7 +152,7 @@ function valeurAngle(ctx, rect, polices, rayon, cx, cy, lignes) {
 }
 
 function cote(angle) {
-  return angle < -0.5 ? "gauche" : angle > 0.5 ? "droite" : "tout droit";
+  return angle < -0.5 ? tr("gauche") : angle > 0.5 ? tr("droite") : tr("tout droit");
 }
 
 function legende(ctx, rect, conf, polices, rayon) {
@@ -163,7 +164,7 @@ function legende(ctx, rect, conf, polices, rayon) {
   const y1 = rect.bottom - 12 - ls;
   const y2 = rect.bottom - 10;
   let x = rect.left + 16;
-  for (const [coul, lib] of [[TEXTE_DOUX, `zone morte de dodge (${g(zm)})`], [VERT, `flip idéal (${g(aMin)}–${g(aMax)}°)`],
+  for (const [coul, lib] of [[TEXTE_DOUX, trf("zone morte de dodge ({zm})", { zm: g(zm) })], [VERT, trf("flip idéal ({min}–{max}°)", { min: g(aMin), max: g(aMax) })],
     [[90, 140, 255], `cancel (Y < -${g(sc)})`]]) {
     const r = texte(ctx, p, lib, coul, [x + 18, y1], "bottomleft");
     draw.rect(ctx, coul, [x, r.centery - 6, 12, 12], 0, 3);
@@ -172,18 +173,18 @@ function legende(ctx, rect, conf, polices, rayon) {
   x = rect.left + 16;
   const cy = y2 - Math.floor(ls / 2);
   rond(ctx, TEXTE, [x + 6, cy], 6);
-  x = texte(ctx, p, "1er saut", TEXTE_DOUX, [x + 18, y2], "bottomleft").right + 16;
+  x = texte(ctx, p, tr("1er saut"), TEXTE_DOUX, [x + 18, y2], "bottomleft").right + 16;
   etoile(ctx, JAUNE, [x + 7, cy], 9);
-  x = texte(ctx, p, "2e saut", TEXTE_DOUX, [x + 20, y2], "bottomleft").right + 16;
+  x = texte(ctx, p, tr("2e saut"), TEXTE_DOUX, [x + 20, y2], "bottomleft").right + 16;
   croix(ctx, ROUGE, [x + 6, cy], 5, 3);
-  x = texte(ctx, p, "cancel", TEXTE_DOUX, [x + 18, y2], "bottomleft").right + 22;
+  x = texte(ctx, p, tr("cancel"), TEXTE_DOUX, [x + 18, y2], "bottomleft").right + 22;
   draw.line(ctx, COUL_PHASE_FLIP, [x, cy], [x + 18, cy], 4);
-  x = texte(ctx, p, "1er → 2e saut", TEXTE_DOUX, [x + 24, y2], "bottomleft").right + 14;
+  x = texte(ctx, p, tr("1er → 2e saut"), TEXTE_DOUX, [x + 24, y2], "bottomleft").right + 14;
   draw.line(ctx, COUL_PHASE_CANCEL, [x, cy], [x + 18, cy], 4);
-  x = texte(ctx, p, "2e saut → fin du cancel", TEXTE_DOUX, [x + 24, y2], "bottomleft").right + 14;
+  x = texte(ctx, p, tr("2e saut → fin du cancel"), TEXTE_DOUX, [x + 24, y2], "bottomleft").right + 14;
   if (conf.affichage.trace_hors_phases !== "invisible") {
     pointilles(ctx, melange(PANNEAU, TEXTE_DOUX, 0.6), [[x, cy], [x + 18, cy]], 2, 4, 3);
-    texte(ctx, p, "reste", TEXTE_DOUX, [x + 24, y2], "bottomleft");
+    texte(ctx, p, tr("reste"), TEXTE_DOUX, [x + 24, y2], "bottomleft");
   }
 }
 
@@ -270,13 +271,13 @@ function dessinerTentative(ctx, ecran, rect, t, conf, polices, rayon, cx, cy) {
       const coul = COULEUR[niveauAngle(t.angle2, conf)];
       valeurAngle(ctx, rect, polices, rayon, cx, cy, [[`${sx(t.angle2)}°`, coul],
         [`${geo.angleVersHorloge(t.angle2)} · ${cote(t.angle2)}`, TEXTE_DOUX],
-        [`amplitude ${fx(t.amplitude2, 2)}`, melange(PANNEAU, TEXTE_DOUX, 0.7)]]);
+        [trf("amplitude {a}", { a: fx(t.amplitude2, 2) }), melange(PANNEAU, TEXTE_DOUX, 0.7)]]);
     } else if (t.type === DOUBLE_SAUT) {
-      valeurAngle(ctx, rect, polices, rayon, cx, cy, [["Double saut", ROUGE],
-        [`stick à ${fx(t.amplitude2, 2)} < zone morte ${g(conf.jeu.zone_morte_dodge)}`, TEXTE_DOUX]]);
+      valeurAngle(ctx, rect, polices, rayon, cx, cy, [[tr("Double saut"), ROUGE],
+        [trf("stick à {a} < zone morte {zm}", { a: fx(t.amplitude2, 2), zm: g(conf.jeu.zone_morte_dodge) }), TEXTE_DOUX]]);
     }
   } else if (t.type === EN_COURS) {
-    valeurAngle(ctx, rect, polices, rayon, cx, cy, [["1er saut…", TEXTE]]);
+    valeurAngle(ctx, rect, polices, rayon, cx, cy, [[tr("1er saut…"), TEXTE]]);
   }
 }
 
@@ -306,11 +307,11 @@ function direct(ctx, ecran, rect, conf, polices, rayon, trainee, dernier, mainte
   if (amp > 0.15) {
     const lignes = [[`${sx(ang)}°`, flip ? COULEUR[niveauAngle(ang, conf)] : TEXTE_DOUX],
       [`${geo.angleVersHorloge(ang)} · ${cote(ang)}`, TEXTE_DOUX],
-      [`amplitude ${fx(amp, 2)}`, melange(PANNEAU, TEXTE_DOUX, 0.7)]];
-    if (!flip) lignes.push(["2e saut ici = double saut", ORANGE]);
+      [trf("amplitude {a}", { a: fx(amp, 2) }), melange(PANNEAU, TEXTE_DOUX, 0.7)]];
+    if (!flip) lignes.push([tr("2e saut ici = double saut"), ORANGE]);
     valeurAngle(ctx, rect, polices, rayon, cx, cy, lignes);
   } else {
-    valeurAngle(ctx, rect, polices, rayon, cx, cy, [["neutre", TEXTE_DOUX]]);
+    valeurAngle(ctx, rect, polices, rayon, cx, cy, [[tr("neutre"), TEXTE_DOUX]]);
   }
 }
 

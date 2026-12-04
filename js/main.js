@@ -9,6 +9,8 @@ import { activerAudio } from "./exercices/son.js";
 import { Interface } from "./interface.js";
 import * as panneau from "./panneau.js";
 import { versionComplete } from "./version.js";
+import * as langue from "./langue.js";
+import { tr, trf } from "./langue.js";
 
 const LARGEUR_MIN = 1000;
 const HAUTEUR_MIN = 640;
@@ -40,17 +42,18 @@ function versLogique(ev) {
 }
 
 async function demarrer() {
-  document.title = `Analyseur de speedflip ${versionComplete()}`;
+  langue.definir(langue.chargerChoix() || langue.PAR_DEFAUT);
+  document.title = trf("Analyseur de speedflip {version}", { version: versionComplete() });
   await sauvegarde.stockage.ouvrir();
   const { conf, erreur } = cfg.charger();
   const source = new SourceManette();
-  const app = new Application(conf, source, chargerEtat().mode_match);
+  const app = new Application(conf, source, chargerEtat().mode_match, true);
   if (erreur) app.dire(erreur, 12);
 
   panneau.options.pied = false;
   const basculerPleinEcran = () => {
     if (document.fullscreenElement) document.exitFullscreen();
-    else document.documentElement.requestFullscreen?.().catch(() => app.dire("Plein écran refusé par le navigateur."));
+    else document.documentElement.requestFullscreen?.().catch(() => app.dire(tr("Plein écran refusé par le navigateur.")));
   };
   const ui = new Interface(app, { pleinEcran: basculerPleinEcran });
 
@@ -68,7 +71,7 @@ async function demarrer() {
     const key = ev.key === "Enter" ? "enter" : ev.key.toLowerCase();
     if (TOUCHES_PAGE.has(key)) ev.preventDefault();
     if (ev.repeat && !key.startsWith("arrow")) return;
-    if (app.ecran_touches === null) {
+    if (!app.ecran_plein) {
       if (key === "t") return basculerPleinEcran();
       if (key === "v") {
         ev.preventDefault();
@@ -88,7 +91,7 @@ async function demarrer() {
     activerAudio();
     if (ev.button !== 0) return;
     const pos = versLogique(ev);
-    if (app.ecran_touches !== null) app.ecran_touches.clic(pos);
+    if (app.ecran_touches !== null && app.ecran_langue === null) app.ecran_touches.clic(pos);
     else app.clic(pos);
   });
   canvas.addEventListener("mousemove", (ev) => { app.souris = versLogique(ev); });
@@ -126,7 +129,7 @@ function exporterImage(app) {
   const nom = sauvegarde.nomImage(t !== null ? t.numero : null);
   canvas.toBlob((blob) => {
     if (!blob) {
-      app.dire("Export impossible.");
+      app.dire(tr("Export impossible."));
       return;
     }
     const a = document.createElement("a");
@@ -134,7 +137,7 @@ function exporterImage(app) {
     a.download = nom;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    app.dire(`Image téléchargée : ${nom}`);
+    app.dire(trf("Image téléchargée : {nom}", { nom }));
   }, "image/png");
 }
 

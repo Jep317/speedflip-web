@@ -9,6 +9,7 @@ import { BLEU, JAUNE, LIGNE, ORANGE, ROUGE, TEXTE, TEXTE_DOUX, VERT, Rect, avecA
 import { Exercice, Retour } from "./base.js";
 import { enZone } from "./outils.js";
 import { fx, g, sx } from "../outils.js";
+import { tr, trf } from "../langue.js";
 
 const ACTIONS = ["Boost", "1er saut", "Flip", "Tirer"];
 const SONS_TEMPS = ["t1", "t2", "t3", "t4"];
@@ -65,21 +66,21 @@ export class Metronome extends Exercice {
   }
 
   explicationAvance() {
-    return "Métronome : en plus du rythme, le flip (temps 3) doit partir dans la zone diagonale (11 h ou 1 h), d'un seul mouvement.";
+    return tr("Métronome : en plus du rythme, le flip (temps 3) doit partir dans la zone diagonale (11 h ou 1 h), d'un seul mouvement.");
   }
 
   libelleNiveau() {
     const r = this.ralenti();
-    return Math.abs(r - 1) < 1e-6 ? "tempo réel !" : `tempo ×${fx(r, 1)}.`;
+    return Math.abs(r - 1) < 1e-6 ? tr("tempo réel !") : trf("tempo ×{r}.", { r: fx(r, 1) });
   }
 
   consigne() {
     const r = this.ralenti();
-    const tempo = Math.abs(r - 1) < 1e-6 ? "tempo réel" : `ralenti ×${fx(r, 1)}`;
-    const pre = this.avec_pre ? " P (facultatif) : pré-orientation vers le côté opposé au flip." : "";
-    const avance = this.avance ? " Mode avancé : le flip doit partir dans la zone diagonale." : "";
-    return `Après les 2 clics du décompte, joue les 4 temps : 1 Boost, 2 1er saut, 3 Flip (2e saut en diagonale), 4 Tirer (stick vers le bas).${pre} Relâche tout entre deux mesures. (${tempo})${avance}`
-      + this.texteProgression();
+    const tempo = Math.abs(r - 1) < 1e-6 ? tr("tempo réel") : trf("ralenti ×{r}", { r: fx(r, 1) });
+    const pre = this.avec_pre ? " " + tr("P (facultatif) : pré-orientation vers le côté opposé au flip.") : "";
+    const avance = this.avance ? " " + tr("Mode avancé : le flip doit partir dans la zone diagonale.") : "";
+    return tr("Après les 2 clics du décompte, joue les 4 temps : 1 Boost, 2 1er saut, 3 Flip (2e saut en diagonale), 4 Tirer (stick vers le bas).")
+      + pre + " " + trf("Relâche tout entre deux mesures. ({tempo})", { tempo }) + avance + this.texteProgression();
   }
 
   nouvelleMesure(t0) {
@@ -184,40 +185,40 @@ export class Metronome extends Exercice {
     this.mesurer(m);
     const ecarts = m.ecartsMs();
     const tol = Math.round(m.tolerance * 1000 * 10) / 10;
-    let details = ACTIONS.map((nom, i) => `${nom} ` + (ecarts[i] === null ? "—" : sx(ecarts[i]))).join(" · ");
-    details += ` ms (tolérance ±${fx(tol)})`;
+    let details = ACTIONS.map((nom, i) => `${tr(nom)} ` + (ecarts[i] === null ? "—" : sx(ecarts[i]))).join(" · ");
+    details += " " + trf("ms (tolérance ±{tol})", { tol: fx(tol) });
     if (m.temps_pre !== null) {
       if (m.action_pre !== null) {
-        details += ` · pré-orient. ${sx((m.action_pre - m.temps_pre) * 1000)}`;
-        if (m.pre_bas) details += " (trop basse)";
+        details += ` · ${tr("pré-orient.")} ${sx((m.action_pre - m.temps_pre) * 1000)}`;
+        if (m.pre_bas) details += " " + tr("(trop basse)");
       } else {
-        details += " · pré-orient. — (facultative)";
+        details += " · " + tr("pré-orient. — (facultative)");
       }
     }
-    if (m.double_saut) details += " · 2e saut = double saut";
-    const manque = ACTIONS.filter((_, i) => ecarts[i] === null);
+    if (m.double_saut) details += " · " + tr("2e saut = double saut");
+    const manque = ACTIONS.filter((_, i) => ecarts[i] === null).map(tr);
     const presents = ecarts.filter((e) => e !== null);
     const score = (presents.reduce((s, e) => s + Math.max(0, 1 - Math.abs(e) / (2 * tol)), 0) / 4) * 100;
-    if (manque.length === 4) return new Retour("Rien joué sur cette mesure.", false, MAUVAIS, { score: 0, details });
-    if (manque.length) return new Retour(`Il manque : ${manque.join(", ")}.`, false, MAUVAIS, { score, details });
+    if (manque.length === 4) return new Retour(tr("Rien joué sur cette mesure."), false, MAUVAIS, { score: 0, details });
+    if (manque.length) return new Retour(trf("Il manque : {quoi}.", { quoi: manque.join(", ") }), false, MAUVAIS, { score, details });
     if (this.avance) {
       const ang = geo.angleDeg(...m.flip_xy);
-      details += ` · flip à ${sx(ang)}° (${geo.angleVersHorloge(ang)})`;
-      if (m.double_saut) return new Retour("Flip raté : double saut, le stick était trop près du centre au 2e appui.", false, MAUVAIS, { score, details });
+      details += " · " + trf("flip à {a}° ({h})", { a: sx(ang), h: geo.angleVersHorloge(ang) });
+      if (m.double_saut) return new Retour(tr("Flip raté : double saut, le stick était trop près du centre au 2e appui."), false, MAUVAIS, { score, details });
       if (!enZone(this.conf, ...m.flip_xy)) {
         const sp = this.conf.speedflip;
-        return new Retour(`Flip hors de la zone (${sx(ang)}°) : vise ${g(sp.angle_ideal_min)}–${g(sp.angle_ideal_max)}° à gauche ou à droite.`,
+        return new Retour(trf("Flip hors de la zone ({a}°) : vise {min}–{max}° à gauche ou à droite.", { a: sx(ang), min: g(sp.angle_ideal_min), max: g(sp.angle_ideal_max) }),
           false, MAUVAIS, { score, details });
       }
     }
     let pireI = 0;
     for (let i = 1; i < 4; i++) if (Math.abs(ecarts[i]) > Math.abs(ecarts[pireI])) pireI = i;
     const e = ecarts[pireI];
-    if (Math.abs(e) <= tol) return new Retour(`En rythme ! (score ${fx(score)})`, true, BON, { score, details });
-    const sens = e < 0 ? "en avance" : "en retard";
-    let txt = `${ACTIONS[pireI]} ${fx(Math.abs(e))} ms ${sens}`;
-    if (pireI === 3 && ecarts[3] < 0) txt += " : tu tires avant le temps (anticipation du cancel).";
-    else if (pireI === 2 && e > 0) txt += " : enchaîne le 2e saut plus vite.";
+    if (Math.abs(e) <= tol) return new Retour(trf("En rythme ! (score {s})", { s: fx(score) }), true, BON, { score, details });
+    const modele = e < 0 ? "{action} {ms} ms en avance" : "{action} {ms} ms en retard";
+    let txt = trf(modele, { action: tr(ACTIONS[pireI]), ms: fx(Math.abs(e)) });
+    if (pireI === 3 && ecarts[3] < 0) txt += tr(" : tu tires avant le temps (anticipation du cancel).");
+    else if (pireI === 2 && e > 0) txt += tr(" : enchaîne le 2e saut plus vite.");
     else txt += ".";
     return new Retour(txt, false, this.niveauEcart(e, m), { score, details });
   }
@@ -227,7 +228,7 @@ export class Metronome extends Exercice {
     const p = polices.get(Math.max(13, Math.floor(rect.height / 9)), true);
     const pPetit = polices.get(Math.max(12, Math.floor(rect.height / 11)));
     if (m === null) {
-      texte(ctx, p, "La première mesure commence dans un instant…", TEXTE_DOUX, rect.center, "center");
+      texte(ctx, p, tr("La première mesure commence dans un instant…"), TEXTE_DOUX, rect.center, "center");
       return;
     }
     const zone = new Rect(rect.left + 20, rect.top + 10, rect.width - 40, rect.height - 20);
@@ -238,7 +239,7 @@ export class Metronome extends Exercice {
     draw.line(ctx, LIGNE, [zone.left, axe], [zone.right, axe], 3);
     for (let k = 0; k < 2; k++) draw.circle(ctx, TEXTE_DOUX, [Math.trunc(X(m.t0 + k * m.decompte)), axe], 5);
     if (this.mesure === null && this.prochaine !== null) {
-      texte(ctx, pPetit, `prochaine mesure dans ${fx(Math.max(0, this.prochaine - maintenant), 1)} s`, TEXTE_DOUX, [zone.left, zone.top]);
+      texte(ctx, pPetit, trf("prochaine mesure dans {s} s", { s: fx(Math.max(0, this.prochaine - maintenant), 1) }), TEXTE_DOUX, [zone.left, zone.top]);
     }
     const hautLib = p.get_linesize();
     m.temps.forEach((t, i) => {

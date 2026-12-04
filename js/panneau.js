@@ -4,6 +4,7 @@ import { BON, INFO, MAUVAIS, MOYEN } from "./analyse.js";
 import { DOUBLE_SAUT, EN_COURS, FLIP } from "./detection.js";
 import { BLEU, FOND, JAUNE, LIGNE, ORANGE, PANNEAU, ROUGE, TEXTE, TEXTE_DOUX, VERT, Rect, draw, pastille, texte, texteMultiligne } from "./theme.js";
 import { fx, sx } from "./outils.js";
+import { tr, trf } from "./langue.js";
 
 export const COULEUR_NIVEAU = { [BON]: VERT, [MOYEN]: ORANGE, [MAUVAIS]: ROUGE, [INFO]: TEXTE };
 const GRIS_IGNORE = [95, 100, 115];
@@ -26,7 +27,7 @@ export function dessiner(ctx, rect, info, polices, conf, dernier, tentative, ana
   const ls = p.get_linesize();
 
   if (!info.processus_vivant) {
-    texte(ctx, p, "Lecture manette impossible dans ce navigateur (utilise Chrome ou Edge)", ROUGE, [x, y]);
+    texte(ctx, p, tr("Lecture manette impossible dans ce navigateur (utilise Chrome ou Edge)"), ROUGE, [x, y]);
     return;
   }
   if (info.connectee && !options.pied) {
@@ -34,13 +35,13 @@ export function dessiner(ctx, rect, info, polices, conf, dernier, tentative, ana
   } else if (info.connectee) {
     texte(ctx, p, info.nom, VERT, [x, y]);
     y += ls;
-    const freq = intervalleMs ? `manette ≈ ${fx(1000 / intervalleMs)} Hz (${fx(intervalleMs, 1)} ms)` : "manette : bouge le stick pour mesurer";
-    texte(ctx, p, `Lecture ${fx(info.frequence_hz)} Hz  ·  ${freq}`, TEXTE_DOUX, [x, y]);
+    const freq = intervalleMs ? trf("manette ≈ {hz} Hz ({ms} ms)", { hz: fx(1000 / intervalleMs), ms: fx(intervalleMs, 1) }) : tr("manette : bouge le stick pour mesurer");
+    texte(ctx, p, trf("Lecture {hz} Hz", { hz: fx(info.frequence_hz) }) + `  ·  ${freq}`, TEXTE_DOUX, [x, y]);
   } else {
-    texte(ctx, p, "Aucune manette — branche-la et appuie sur un bouton.", ORANGE, [x, y]);
+    texte(ctx, p, tr("Aucune manette — branche-la et appuie sur un bouton."), ORANGE, [x, y]);
   }
   if (options.pied || !info.connectee) y += ls;
-  if (options.pied) texte(ctx, p, "Mode : " + (modeMatch ? "MATCH (seuls les speedflips comptent)" : "entraînement"), modeMatch ? JAUNE : TEXTE_DOUX, [x, y]);
+  if (options.pied) texte(ctx, p, tr("Mode : ") + (modeMatch ? tr("MATCH (seuls les speedflips comptent)") : tr("entraînement")), modeMatch ? JAUNE : TEXTE_DOUX, [x, y]);
   y += options.pied ? ls + 6 : 0;
 
   if (info.connectee && dernier !== null) {
@@ -50,7 +51,7 @@ export function dessiner(ctx, rect, info, polices, conf, dernier, tentative, ana
       ["accelerer", "Accél", dernier.accel, VERT], ["air_roll", "Roll", dernier.roll, BLEU],
       ["air_roll_gauche", "Roll G", dernier.roll_g, BLEU], ["air_roll_droite", "Roll D", dernier.roll_d, BLEU]]) {
       if (assignation !== null && !assignation[cle]) continue;
-      r = pastille(ctx, p, lib, actif, coul, [xp, y]);
+      r = pastille(ctx, p, tr(lib), actif, coul, [xp, y]);
       xp = r.right + 5;
     }
     if (r !== null) y = r.bottom + 12;
@@ -65,14 +66,14 @@ export function dessiner(ctx, rect, info, polices, conf, dernier, tentative, ana
   }
 
   if (!options.pied) return;
-  const etat = pleinEcran ? "oui" : "non";
+  const etat = pleinEcran ? tr("oui") : tr("non");
   const pPied = polices.get(Math.max(12, Math.floor(rect.height / 54)));
   let yb = rect.bottom - 8;
-  for (const ligne of [`[T] plein écran : ${etat}  ·  [V] réglages`,
-    "[←/→] revoir  ·  [H] sessions  ·  [F] fin de match  ·  [P] image",
-    "[K] 3-2-1-GO  ·  [R] ralenti (←/→ pas à pas)  ·  [O] objectif",
-    "[Espace] direct  ·  [C] touches  ·  [D] vue brute  ·  [M] match",
-    "[Tab] ou Back : onglet suivant  ·  [N] nouvelle série  ·  [G] fantôme"]) {
+  for (const ligne of [trf("[T] plein écran : {etat}  ·  [V] réglages  ·  [L] langue", { etat }),
+    tr("[←/→] revoir  ·  [H] sessions  ·  [F] fin de match  ·  [P] image"),
+    tr("[K] 3-2-1-GO  ·  [R] ralenti (←/→ pas à pas)  ·  [O] objectif"),
+    tr("[Espace] direct  ·  [C] touches  ·  [D] vue brute  ·  [M] match"),
+    tr("[Tab] ou Back : onglet suivant  ·  [N] nouvelle série  ·  [G] fantôme")]) {
     yb = texte(ctx, pPied, ligne, TEXTE_DOUX, [x, yb], "bottomleft").top;
   }
 }
@@ -81,17 +82,17 @@ function dessinerTentative(ctx, rect, x, y, t, analyse, polices, pTitre, p) {
   const ls = p.get_linesize();
   const largeur = rect.width - 36;
   if (t === null) {
-    texte(ctx, pTitre, "Dernière tentative", TEXTE, [x, y]);
+    texte(ctx, pTitre, tr("Dernière tentative"), TEXTE, [x, y]);
     y += pTitre.get_linesize();
-    return texteMultiligne(ctx, p, "Fais un 1er saut puis un 2e saut avec le stick en diagonale.", TEXTE_DOUX, [x, y], largeur) + 10;
+    return texteMultiligne(ctx, p, tr("Fais un 1er saut puis un 2e saut avec le stick en diagonale."), TEXTE_DOUX, [x, y], largeur) + 10;
   }
 
-  let r = texte(ctx, pTitre, `Tentative n° ${t.numero}`, TEXTE, [x, y]);
-  if (t.kickoff) pastille(ctx, p, "kickoff", true, JAUNE, [r.right + 10, r.top + 3]);
+  let r = texte(ctx, pTitre, trf("Tentative n° {n}", { n: t.numero }), TEXTE, [x, y]);
+  if (t.kickoff) pastille(ctx, p, tr("kickoff"), true, JAUNE, [r.right + 10, r.top + 3]);
   y += pTitre.get_linesize() + 2;
 
   if (analyse === null) {
-    const msg = t.type === EN_COURS ? "1er saut… en attente du 2e saut" : "Saut simple (pas de 2e saut)";
+    const msg = t.type === EN_COURS ? tr("1er saut… en attente du 2e saut") : tr("Saut simple (pas de 2e saut)");
     texte(ctx, p, msg, TEXTE_DOUX, [x, y]);
     return y + ls + 10;
   }
@@ -104,11 +105,11 @@ function dessinerTentative(ctx, rect, x, y, t, analyse, polices, pTitre, p) {
   const yv = texteMultiligne(ctx, pVerdict, analyse.verdict, COULEUR_NIVEAU[analyse.niveau_verdict], [xv, y + 6], rect.right - 18 - xv);
   y = Math.max(rs.bottom, yv) + 6;
   if (analyse.resultat) {
-    r = texte(ctx, p, "Résultat probable :", TEXTE_DOUX, [x, y + 4]);
-    pastille(ctx, p, analyse.resultat, true, COULEUR_NIVEAU[analyse.niveau_resultat], [r.right + 8, y]);
+    r = texte(ctx, p, tr("Résultat probable :"), TEXTE_DOUX, [x, y + 4]);
+    pastille(ctx, p, tr(analyse.resultat), true, COULEUR_NIVEAU[analyse.niveau_resultat], [r.right + 8, y]);
     y += ls + 14;
   }
-  for (const avert of analyse.avertissements) y = texteMultiligne(ctx, p, "Attention : " + avert, ORANGE, [x, y], largeur) + 6;
+  for (const avert of analyse.avertissements) y = texteMultiligne(ctx, p, tr("Attention : ") + avert, ORANGE, [x, y], largeur) + 6;
   y = dessinerDetail(ctx, analyse.detail, polices.get(Math.max(12, Math.floor(rect.height / 54))), x, y, largeur);
 
   for (const m of analyse.mesures) {
@@ -127,15 +128,15 @@ export function dessinerDetail(ctx, detail, p, x, y, largeur, seuil = 0.5) {
   const pertes = detail.filter((d) => d.points >= seuil);
   if (!pertes.length) return y;
   const ls = p.get_linesize();
-  texte(ctx, p, "Points perdus", TEXTE_DOUX, [x, y]);
+  texte(ctx, p, tr("Points perdus"), TEXTE_DOUX, [x, y]);
   y += ls;
-  const colNom = Math.max(...[...Object.values(NOMS_COURTS), "Avertissement"].map((n) => p.size(n)[0])) + 10;
+  const colNom = Math.max(...[...Object.values(NOMS_COURTS), "Avertissement"].map((n) => p.size(tr(n))[0])) + 10;
   const colVal = p.size("−00")[0] + 6;
   const largBarre = Math.max(20, largeur - colNom - colVal);
   const echelle = Math.max(25, pertes[0].points);
   for (const d of pertes) {
     const coul = COULEUR_NIVEAU[d.niveau] ?? TEXTE;
-    texte(ctx, p, NOMS_COURTS[d.cle] ?? d.libelle, TEXTE_DOUX, [x, y]);
+    texte(ctx, p, d.cle in NOMS_COURTS ? tr(NOMS_COURTS[d.cle]) : d.libelle, TEXTE_DOUX, [x, y]);
     const fond = new Rect(x + colNom, y + Math.floor(ls / 2) - 4, largBarre, 8);
     draw.rect(ctx, LIGNE, fond, 0, 4);
     draw.rect(ctx, coul, new Rect(fond.left, fond.top, Math.max(3, Math.trunc((largBarre * d.points) / echelle)), 8), 0, 4);
@@ -147,7 +148,7 @@ export function dessinerDetail(ctx, detail, p, x, y, largeur, seuil = 0.5) {
 
 function liste(ctx, rect, x, y, historique, pTitre, p, modeMatch, bas = null) {
   draw.line(ctx, LIGNE, [x, y - 4], [rect.right - 18, y - 4], 1);
-  texte(ctx, pTitre, "Tentatives", TEXTE, [x, y]);
+  texte(ctx, pTitre, tr("Tentatives"), TEXTE, [x, y]);
   y += pTitre.get_linesize();
   const ls = p.get_linesize();
   const place = Math.max(0, Math.floor(((bas === null ? rect.bottom - 76 : bas) - y) / ls));
@@ -155,24 +156,24 @@ function liste(ctx, rect, x, y, historique, pTitre, p, modeMatch, bas = null) {
   for (const t of [...historique].reverse()) {
     if (lignes.length >= place) break;
     if (modeMatch && !t.candidat) {
-      lignes.push([`n° ${t.numero}   autre saut (ignoré)`, GRIS_IGNORE]);
+      lignes.push([trf("n° {n}", { n: t.numero }) + "   " + tr("autre saut (ignoré)"), GRIS_IGNORE]);
       continue;
     }
     let txt, coul;
     if ((t.type === FLIP || t.type === DOUBLE_SAUT) && t.analyse !== null) {
       const a = t.analyse;
-      txt = `n° ${t.numero}   ${String(a.score).padStart(3)}   `;
-      if (t.type === DOUBLE_SAUT) txt += "double saut";
+      txt = trf("n° {n}", { n: t.numero }) + `   ${String(a.score).padStart(3)}   `;
+      if (t.type === DOUBLE_SAUT) txt += tr("double saut");
       else {
         const c = a.v.cancel_ms;
         txt += `${sx(t.angle2)}°   ` + (c !== null && c !== undefined ? `${fx(c)} ms   ` : "");
-        txt += COURT[a.resultat] ?? a.resultat.toLowerCase();
+        txt += a.resultat in COURT ? tr(COURT[a.resultat]) : tr(a.resultat).toLowerCase();
       }
       coul = couleurScore(a.score);
     } else {
-      [txt, coul] = [`n° ${t.numero}   saut simple`, TEXTE_DOUX];
+      [txt, coul] = [trf("n° {n}", { n: t.numero }) + "   " + tr("saut simple"), TEXTE_DOUX];
       if (t.appui_tardif !== null) {
-        txt += ` · 2e saut trop tardif (${fx((t.appui_tardif - t.t1) * 1000)} ms)`;
+        txt += " · " + trf("2e saut trop tardif ({ms} ms)", { ms: fx((t.appui_tardif - t.t1) * 1000) });
         coul = ORANGE;
       }
     }
@@ -187,12 +188,12 @@ function liste(ctx, rect, x, y, historique, pTitre, p, modeMatch, bas = null) {
 
 function vueBruteDessin(ctx, rect, x, y, ech, polices, pTitre, p) {
   const ls = p.get_linesize();
-  texte(ctx, pTitre, "Axes (brut)", TEXTE, [x, y]);
+  texte(ctx, pTitre, tr("Axes (brut)"), TEXTE, [x, y]);
   y += pTitre.get_linesize();
   if (ech === null) return y;
   const larg = rect.width - 36 - 70 - 64;
   ech.axes.forEach((v, i) => {
-    texte(ctx, p, `axe ${i}`, TEXTE_DOUX, [x, y]);
+    texte(ctx, p, trf("axe {i}", { i }), TEXTE_DOUX, [x, y]);
     const barre = new Rect(x + 70, y + Math.floor(ls / 2) - 5, larg, 10);
     draw.rect(ctx, LIGNE, barre, 0, 5);
     const fin = barre.centerx + Math.trunc((v * larg) / 2);
@@ -201,7 +202,7 @@ function vueBruteDessin(ctx, rect, x, y, ech, polices, pTitre, p) {
     y += ls;
   });
   y += 10;
-  texte(ctx, pTitre, "Boutons (brut)", TEXTE, [x, y]);
+  texte(ctx, pTitre, tr("Boutons (brut)"), TEXTE, [x, y]);
   y += pTitre.get_linesize() + 4;
   const rB = Math.max(12, Math.floor(ls / 2) + 2);
   const parLigne = Math.max(1, Math.floor((rect.width - 36) / (2 * rB + 8)));
@@ -212,7 +213,7 @@ function vueBruteDessin(ctx, rect, x, y, ech, polices, pTitre, p) {
   });
   y += Math.floor((ech.boutons.length + parLigne - 1) / parLigne) * (2 * rB + 8) + 6;
   ech.chapeaux.forEach((h, i) => {
-    texte(ctx, p, `croix ${i} : (${h[0]}, ${h[1]})`, TEXTE_DOUX, [x, y]);
+    texte(ctx, p, trf("croix {i} : {h}", { i, h: `(${h[0]}, ${h[1]})` }), TEXTE_DOUX, [x, y]);
     y += ls;
   });
   return y;

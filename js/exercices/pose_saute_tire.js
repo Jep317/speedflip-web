@@ -11,6 +11,7 @@ import { BLEU, FOND, JAUNE, LIGNE, ORANGE, ROUGE, TEXTE, TEXTE_DOUX, VERT, avecA
 import { Exercice, Retour } from "./base.js";
 import { debutPose, enZone } from "./outils.js";
 import { fx, g, sx } from "../outils.js";
+import { anglais, tr, trf } from "../langue.js";
 
 const OK = "ok", RATE = "rate", EN_COURS = "en_cours";
 const ETAPES = ["1er saut", "Pose", "2e saut", "Tire"];
@@ -51,21 +52,21 @@ export class PoseSauteTire extends Exercice {
   }
 
   explicationAvance() {
-    return "Pose, saute, tire : plus de pause imposée. Le stick doit juste passer par la diagonale et le 2e saut partir dans la zone ; tirer reste à faire APRÈS le 2e saut.";
+    return tr("Pose, saute, tire : plus de pause imposée. Le stick doit juste passer par la diagonale et le 2e saut partir dans la zone ; tirer reste à faire APRÈS le 2e saut.");
   }
 
   libelleNiveau() {
     const p = this.pauseMinMs();
-    return p > 0 ? `pause minimale ${p} ms.` : "plus de pause imposée : vitesse réelle !";
+    return p > 0 ? trf("pause minimale {p} ms.", { p }) : tr("plus de pause imposée : vitesse réelle !");
   }
 
   consigne() {
     if (this.avance) {
-      return "Mode avancé : 1er saut, stick vers la diagonale (11 h ou 1 h) sans t'arrêter, 2e saut pendant qu'il est dans la zone, et seulement ensuite tire le stick vers le bas.";
+      return tr("Mode avancé : 1er saut, stick vers la diagonale (11 h ou 1 h) sans t'arrêter, 2e saut pendant qu'il est dans la zone, et seulement ensuite tire le stick vers le bas.");
     }
     const p = this.pauseMinMs();
-    const pose = p > 0 ? `stick en diagonale (11 h ou 1 h), PAUSE immobile au moins ${p} ms` : "stick en diagonale (11 h ou 1 h), posé";
-    return `1er saut, ${pose}, 2e saut, et seulement ensuite tire le stick vers le bas.` + this.texteProgression();
+    const pose = p > 0 ? trf("stick en diagonale (11 h ou 1 h), PAUSE immobile au moins {p} ms", { p }) : tr("stick en diagonale (11 h ou 1 h), posé");
+    return trf("1er saut, {pose}, 2e saut, et seulement ensuite tire le stick vers le bas.", { pose }) + this.texteProgression();
   }
 
   tentativeAffichee() {
@@ -144,7 +145,7 @@ export class PoseSauteTire extends Exercice {
       v[1] = this.progres_pose < 1 ? RATE : OK;
       v[2] = RATE;
       this.voyants = v;
-      return new Retour(`Étape 3 ratée : pas de 2e saut (il doit suivre le 1er en moins de ${g(this.conf.detection.fenetre_2e_saut_ms / 1000)} s).`, false, MAUVAIS);
+      return new Retour(trf("Étape 3 ratée : pas de 2e saut (il doit suivre le 1er en moins de {s} s).", { s: g(this.conf.detection.fenetre_2e_saut_ms / 1000) }), false, MAUVAIS);
     }
 
     const pause = this._pauseMs(c, c.t2) || 0;
@@ -165,26 +166,26 @@ export class PoseSauteTire extends Exercice {
     this.progres_pose = v[1] === OK ? 1 : pMin > 0 ? Math.min(1, pause / pMin) : 0;
 
     const ang = c.angle2;
-    let details = `2e saut à ${sx(ang)}° (${geo.angleVersHorloge(ang)})`;
-    if (!this.avance) details = `Pause ${fx(pause)} ms (min ${pMin}) · ` + details;
-    details += avance !== null ? ` · avance du cancel ${sx(avance)} ms` : " · avance du cancel —";
-    if (cancelMs !== null) details += ` · cancel à ${fx(cancelMs)} ms`;
+    let details = trf("2e saut à {a}° ({h})", { a: sx(ang), h: geo.angleVersHorloge(ang) });
+    if (!this.avance) details = trf("Pause {p} ms (min {min})", { p: fx(pause), min: pMin }) + " · " + details;
+    details += " · " + (avance !== null ? trf("avance du cancel {ms} ms", { ms: sx(avance) }) : tr("avance du cancel —"));
+    if (cancelMs !== null) details += " · " + trf("cancel à {ms} ms", { ms: fx(cancelMs) });
 
     let txt;
-    if (jamaisZone && this.avance) txt = "Étape 2 ratée : le stick n'est jamais passé par la diagonale (11 h ou 1 h) entre les deux sauts.";
-    else if (jamaisZone) txt = "Étape 2 ratée : le stick n'est jamais arrivé en diagonale (11 h ou 1 h) entre les deux sauts.";
-    else if (anticipe) txt = `Ordre raté : tu as commencé à tirer ${fx(-avance)} ms AVANT le 2e saut. Pose, saute, PUIS tire.`;
-    else if (c.type === DOUBLE_SAUT) txt = `Étape 3 ratée : double saut, le stick n'était pas assez poussé (amplitude ${fx(c.amplitude2, 2)}).`;
-    else if (!zoneAuSaut) txt = `Étape 3 ratée : au 2e saut le stick était à ${sx(ang)}°, hors de la zone (${g(sp.angle_ideal_min)}–${g(sp.angle_ideal_max)}°).`;
-    else if (pause < pMin) txt = `Étape 2 ratée : pause trop courte (${fx(pause)} ms, il faut ${pMin} ms immobile).`;
-    else if (cancelMs === null) txt = `Étape 4 ratée : pas de cancel dans les ${fx(this.delai_tirer_s * 1000)} ms. Tire le stick vers le bas juste après le 2e saut.`;
-    else if (!cancelOk) txt = `Étape 4 ratée : cancel trop tard (${fx(cancelMs)} ms).`;
+    if (jamaisZone && this.avance) txt = tr("Étape 2 ratée : le stick n'est jamais passé par la diagonale (11 h ou 1 h) entre les deux sauts.");
+    else if (jamaisZone) txt = tr("Étape 2 ratée : le stick n'est jamais arrivé en diagonale (11 h ou 1 h) entre les deux sauts.");
+    else if (anticipe) txt = trf("Ordre raté : tu as commencé à tirer {ms} ms AVANT le 2e saut. Pose, saute, PUIS tire.", { ms: fx(-avance) });
+    else if (c.type === DOUBLE_SAUT) txt = trf("Étape 3 ratée : double saut, le stick n'était pas assez poussé (amplitude {a}).", { a: fx(c.amplitude2, 2) });
+    else if (!zoneAuSaut) txt = trf("Étape 3 ratée : au 2e saut le stick était à {a}°, hors de la zone ({min}–{max}°).", { a: sx(ang), min: g(sp.angle_ideal_min), max: g(sp.angle_ideal_max) });
+    else if (pause < pMin) txt = trf("Étape 2 ratée : pause trop courte ({p} ms, il faut {min} ms immobile).", { p: fx(pause), min: pMin });
+    else if (cancelMs === null) txt = trf("Étape 4 ratée : pas de cancel dans les {ms} ms. Tire le stick vers le bas juste après le 2e saut.", { ms: fx(this.delai_tirer_s * 1000) });
+    else if (!cancelOk) txt = trf("Étape 4 ratée : cancel trop tard ({ms} ms).", { ms: fx(cancelMs) });
     else if (this.avance) {
-      txt = "Bien enchaîné ! Diagonale, saut dans la zone, puis tire.";
-      if (leger) txt += ` (Léger tirer en avance : ${sx(avance)} ms, sans conséquence.)`;
+      txt = tr("Bien enchaîné ! Diagonale, saut dans la zone, puis tire.");
+      if (leger) txt += " " + trf("(Léger tirer en avance : {ms} ms, sans conséquence.)", { ms: sx(avance) });
       return new Retour(txt, true, BON, { details });
     } else {
-      return new Retour(`Bien séparé ! Pose ${fx(pause)} ms, saut, puis tire.`, true, BON, { details });
+      return new Retour(trf("Bien séparé ! Pose {p} ms, saut, puis tire.", { p: fx(pause) }), true, BON, { details });
     }
     return new Retour(txt, false, MAUVAIS, { details });
   }
@@ -229,8 +230,8 @@ export class PoseSauteTire extends Exercice {
         }
         draw.circle(ctx, bord, centre, r, 3);
       }
-      texte(ctx, p, `${i + 1} · ${nom}`, etat ? TEXTE : TEXTE_DOUX, [cx, cy + r + 6], "midtop");
-      const limiteTxt = i === 1 && pMin > 0 ? `≥ ${pMin} ms` : i === 2 ? `< ${g(this.fenetre_ms / 1000)} s`.replace(".", ",") : null;
+      texte(ctx, p, `${i + 1} · ${tr(nom)}`, etat ? TEXTE : TEXTE_DOUX, [cx, cy + r + 6], "midtop");
+      const limiteTxt = i === 1 && pMin > 0 ? `≥ ${pMin} ms` : i === 2 ? (anglais() ? `< ${g(this.fenetre_ms / 1000)} s` : `< ${g(this.fenetre_ms / 1000)} s`.replace(".", ",")) : null;
       if (limiteTxt) texte(ctx, p2, limiteTxt, TEXTE_DOUX, [cx, cy + r + 8 + p.get_linesize()], "midtop");
     });
   }

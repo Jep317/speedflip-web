@@ -1,6 +1,6 @@
 // Application : cercle du stick, détection des tentatives, panneau (port de app.py).
 // Raccourcis : [Espace] revenir au direct, [C] assigner les touches, [D] vue brute,
-// [T] plein écran, [V] réglages.
+// [T] plein écran, [V] réglages, [L] langue.
 
 import * as chronologie from "./chronologie.js";
 import * as jauges from "./jauges.js";
@@ -18,6 +18,9 @@ import { analyser, classer, estCandidat } from "./analyse.js";
 import { DOUBLE_SAUT, FLIP, Detecteur } from "./detection.js";
 import { CompteARebours, Ralenti, progressionObjectif } from "./entrainement.js";
 import { EcranAssignation } from "./ecran_touches.js";
+import { EcranLangue } from "./ecran_langue.js";
+import * as langue from "./langue.js";
+import { tr, trf, trn } from "./langue.js";
 import { ModeExercices } from "./exercices/mode.js";
 import { FOND, JAUNE, LIGNE, PANNEAU, ROUGE, TEXTE, TEXTE_DOUX, VERT, Rect, draw, texte } from "./theme.js";
 import { versionComplete } from "./version.js";
@@ -45,7 +48,7 @@ export function sauverEtat(modeMatch) {
 }
 
 export class Application {
-  constructor(conf, source, modeMatch = null) {
+  constructor(conf, source, modeMatch = null, demanderLangue = false) {
     this.conf = conf;
     this.mode_match = modeMatch === null ? conf.match.mode === "match" : modeMatch;
     this.source = source;
@@ -90,6 +93,17 @@ export class Application {
     // true : onglets et messages affichés par la barre HTML (interface.js), pas dans le canvas.
     this.barre_externe = false;
     if (this.assignation === null) this.ouvrirAssignation();
+    this.ecran_langue = null;          // choix de la langue (à l'ouverture, puis [L])
+    if (demanderLangue) this.ouvrirLangue();
+  }
+
+  ouvrirLangue() {
+    this.ecran_langue = new EcranLangue(this.conf, this.assignation, langue.actuelle(), this.source.dernier());
+  }
+
+  /** Un écran plein (langue ou touches) est-il ouvert ? */
+  get ecran_plein() {
+    return this.ecran_langue !== null || this.ecran_touches !== null;
   }
 
   ouvrirAssignation() {
@@ -98,6 +112,14 @@ export class Application {
 
   mettreAJour() {
     const nouveaux = this.source.prendreNouveaux();
+    if (this.ecran_langue !== null) {
+      for (const ech of nouveaux) this.ecran_langue.traiter(ech);
+      if (this.ecran_langue.termine) {
+        this.ecran_langue = null;
+        if (this.ecran_touches !== null) this.ecran_touches.attente_relache = true;   // l'appui qui a validé n'est pas une touche
+      }
+      return;
+    }
     if (this.ecran_touches !== null) {
       for (const ech of nouveaux) this.ecran_touches.traiter(ech);
       if (this.ecran_touches.repos === null) this.ecran_touches.repos = this.source.dernier();
@@ -235,10 +257,10 @@ export class Application {
     const [, tentatives] = sauvegarde.charger(resume.chemin, this.conf);
     const liste = sauvegarde.comptees(tentatives);
     if (!liste.length) {
-      this.dire("Cette session ne contient aucune tentative qui compte.");
+      this.dire(tr("Cette session ne contient aucune tentative qui compte."));
       return;
     }
-    const titre = "Session du " + vueHistorique.dateCourte(resume.debut);
+    const titre = trf("Session du {date}", { date: vueHistorique.dateCourte(resume.debut) });
     this.revue = { titre, tentatives: liste, index: liste.length - 1 };
     this.changerOnglet("tentative");
   }
@@ -251,7 +273,7 @@ export class Application {
     if (terminees.some((t) => t.analyse !== null && serie.includes(t) && t.analyse.score >= seuil)) {
       if (progressionObjectif(this.bilan().serie_actuelle, n) === n) {
         this.objectifs_atteints += 1;
-        this.dire(`Objectif atteint : ${n} réussites d'affilée ! (×${this.objectifs_atteints})`, 5.0);
+        this.dire(trf("Objectif atteint : {n} réussites d'affilée ! (×{k})", { n, k: this.objectifs_atteints }), 5.0);
         this.exercices.sons.jouer("objectif");
       }
     }
@@ -261,7 +283,7 @@ export class Application {
     const t = this.montree();
     if (this.ralenti !== null && this.ralenti.tentative === t) this.ralenti.basculer();
     else if (t !== null && t.t_fin !== null) this.ralenti = new Ralenti(t, this.conf.entrainement.vitesse_ralenti);
-    else this.dire("Pas de tentative terminée à revoir au ralenti.");
+    else this.dire(tr("Pas de tentative terminée à revoir au ralenti."));
   }
 
   pasAPas(sens) {
@@ -287,9 +309,9 @@ export class Application {
       this.rapport_tentatives = kickoffs.filter((t) => t.analyse !== null);
       this.enregistreur.ecrireRapport(this.rapport, this.source.info.nom);
       this.debut_match = this.historique.length;
-      this.dire(`Rapport de match enregistré : ${kickoffs.length} kickoff${kickoffs.length > 1 ? "s" : ""}.`);
+      this.dire(trn(kickoffs.length, "Rapport de match enregistré : {n} kickoff.", "Rapport de match enregistré : {n} kickoffs."));
     } else if (this.rapport === null) {
-      this.dire("Aucun kickoff détecté depuis le début du match (boost + accélérateur au 1er saut).");
+      this.dire(tr("Aucun kickoff détecté depuis le début du match (boost + accélérateur au 1er saut)."));
       return;
     }
     this.changerOnglet("session");
@@ -317,7 +339,8 @@ export class Application {
   // --- dessin -------------------------------------------------------------------
   dessiner(ctx, polices, l, h) {
     draw.rect(ctx, FOND, new Rect(0, 0, l, h));
-    if (this.ecran_touches !== null) this.ecran_touches.dessiner(ctx, polices, l, h, this.souris);
+    if (this.ecran_langue !== null) this.ecran_langue.dessiner(ctx, polices, l, h, this.souris);
+    else if (this.ecran_touches !== null) this.ecran_touches.dessiner(ctx, polices, l, h, this.souris);
     else this._dessinerOnglet(ctx, polices, l, h);
     texte(ctx, polices.get(12), versionComplete(), TEXTE_DOUX, [l - 6, h - 1], "bottomright");
   }
@@ -396,23 +419,24 @@ export class Application {
     const montree = this.montree();
     if (this.ralenti !== null && this.ralenti.tentative === montree && montree !== null) {
       const r = this.ralenti;
-      const etat = r.lecture ? "lecture" : "pause";
-      return [`Ralenti ×${r.vitesse} (${etat}) · ${sx((r.instant - montree.t1) * 1000)} ms · [R] pause · [←/→] pas à pas · [Espace] direct`, JAUNE];
+      const modele = r.lecture ? "Ralenti ×{v} (lecture) · {ms} ms · [R] pause · [←/→] pas à pas · [Espace] direct"
+        : "Ralenti ×{v} (pause) · {ms} ms · [R] pause · [←/→] pas à pas · [Espace] direct";
+      return [trf(modele, { v: r.vitesse, ms: sx((r.instant - montree.t1) * 1000) }), JAUNE];
     }
     if (this.compte.actif) {
-      if (this.compte.prochain !== null) return [`Prochain kickoff dans ${fx(Math.max(0, this.compte.prochain - t), 1)} s · [K] arrêter`, JAUNE];
-      return ["Kickoff : 3-2-1-GO · [K] arrêter", JAUNE];
+      if (this.compte.prochain !== null) return [trf("Prochain kickoff dans {s} s · [K] arrêter", { s: fx(Math.max(0, this.compte.prochain - t), 1) }), JAUNE];
+      return [tr("Kickoff : 3-2-1-GO · [K] arrêter"), JAUNE];
     }
     if (this.mode_match) {
       const k = this.kickoffsDuMatch().length;
-      return [`Match : ${k} kickoff${k > 1 ? "s" : ""} · [F] fin de match (rapport)`, TEXTE_DOUX];
+      return [trn(k, "Match : {n} kickoff · [F] fin de match (rapport)", "Match : {n} kickoffs · [F] fin de match (rapport)"), TEXTE_DOUX];
     }
     const n = this.conf.entrainement.objectif_serie;
     if (this.objectif_actif && n > 0) {
       const k = progressionObjectif(this.bilan().serie_actuelle, n);
       const barre = "●".repeat(k) + "○".repeat(n - k);
-      const fait = this.objectifs_atteints ? ` · atteint ×${this.objectifs_atteints}` : "";
-      return [`Objectif ${n} d'affilée : ${barre}${fait}`, k === n ? VERT : TEXTE_DOUX];
+      const fait = this.objectifs_atteints ? " · " + trf("atteint ×{k}", { k: this.objectifs_atteints }) : "";
+      return [trf("Objectif {n} d'affilée : {barre}", { n, barre }) + fait, k === n ? VERT : TEXTE_DOUX];
     }
     return null;
   }
@@ -420,13 +444,13 @@ export class Application {
   /** Ligne d'état : [texte, couleur] (série, revue, ralenti, compte à rebours, message…). */
   etatBarre() {
     const n = this.serie().length;
-    let info = `Série en cours : ${n} tentative${n > 1 ? "s" : ""}`;
+    let info = trn(n, "Série en cours : {n} tentative", "Série en cours : {n} tentatives");
     let coul = TEXTE_DOUX;
     let etat;
-    if (this.onglet === "exercices") info = "Entrées non comptées dans la Session";
+    if (this.onglet === "exercices") info = tr("Entrées non comptées dans la Session");
     else if (this.revue !== null && this.onglet === "tentative" && this.ralenti === null) {
       const r = this.revue;
-      info = `${r.titre} · ${r.index + 1}/${r.tentatives.length} · [←/→] · [Espace] direct`;
+      info = `${tr(r.titre)} · ${r.index + 1}/${r.tentatives.length} · [←/→] · ` + tr("[Espace] direct");
       coul = JAUNE;
     } else if (this.onglet === "tentative" && (etat = this._infosEntrainement(maintenant())) !== null) {
       [info, coul] = etat;
@@ -463,7 +487,8 @@ export class Application {
     const h = p.get_linesize() + 12;
     let x = zone.left;
     this._onglets_rects = {};
-    for (const [cle, lib] of ONGLETS) {
+    for (const [cle, libFr] of ONGLETS) {
+      const lib = tr(libFr);
       const r = new Rect(x, zone.top, p.size(lib)[0] + 32, h);
       const actif = this.onglet === cle;
       draw.rect(ctx, actif ? PANNEAU : FOND, r, 0, 10);
@@ -512,6 +537,10 @@ export class Application {
   }
 
   clic(pos) {
+    if (this.ecran_langue !== null) {
+      this.ecran_langue.clic(pos);
+      return;
+    }
     for (const [cle, r] of Object.entries(this._onglets_rects)) {
       if (r.collidepoint(pos)) {
         this.changerOnglet(cle);
@@ -533,8 +562,16 @@ export class Application {
 
   /** Touche normalisée (minuscules : "c", " ", "arrowleft", "enter", "backspace", "tab"…). */
   touche(key) {
+    if (this.ecran_langue !== null) {
+      this.ecran_langue.touche(key);
+      return;
+    }
     if (this.ecran_touches !== null) {
       this.ecran_touches.touche(key);
+      return;
+    }
+    if (key === "l") {
+      this.ouvrirLangue();
       return;
     }
     if (key === " ") {

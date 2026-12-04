@@ -4,6 +4,7 @@
 import * as catalogue from "./catalogue.js";
 import { Sons } from "./son.js";
 import { StatsExercices, cleStats } from "./stats.js";
+import { tr, trf } from "../langue.js";
 
 export const COLONNES = 2;
 const DUREE_ANNONCE_S = 9.0;
@@ -15,7 +16,7 @@ const EXPLICATION_NORMAL = "Retour au mode normal : le stick doit de nouveau êt
 
 export function aideBascule(conf) {
   const b = conf.exercices.bouton_mode_avance;
-  return (b === 3 ? "bouton Y de la manette, " : b >= 0 ? `bouton ${b} de la manette, ` : "") + "touche [Y] ou clic sur « Mode avancé »";
+  return (b === 3 ? tr("bouton Y de la manette, ") : b >= 0 ? trf("bouton {b} de la manette, ", { b }) : "") + tr("touche [Y] ou clic sur « Mode avancé »");
 }
 
 export class ModeExercices {
@@ -49,12 +50,12 @@ export class ModeExercices {
     this.stats.definirReglage("mode_avance", this.avance);
     if (this.courant !== null) this.courant.definirAvance(this.avance);
     if (this.avance) {
-      let texte = EXPLICATION_AVANCE;
+      let texte = tr(EXPLICATION_AVANCE);
       if (this.courant !== null) texte += " " + this.courant.explicationAvance();
-      texte += ` Pour revenir au mode normal : ${aideBascule(this.conf)}.`;
-      this.annonce = [TITRE_AVANCE, texte, maintenant + DUREE_ANNONCE_S];
+      texte += " " + trf("Pour revenir au mode normal : {comment}.", { comment: aideBascule(this.conf) });
+      this.annonce = [tr(TITRE_AVANCE), texte, maintenant + DUREE_ANNONCE_S];
     } else {
-      this.annonce = ["Mode avancé désactivé", EXPLICATION_NORMAL, maintenant + DUREE_ANNONCE_OFF_S];
+      this.annonce = [tr("Mode avancé désactivé"), tr(EXPLICATION_NORMAL), maintenant + DUREE_ANNONCE_OFF_S];
     }
   }
 
