@@ -20,7 +20,7 @@ import { CompteARebours, Ralenti, progressionObjectif } from "./entrainement.js"
 import { EcranAssignation } from "./ecran_touches.js";
 import { EcranLangue } from "./ecran_langue.js";
 import { EcranPresentation } from "./ecran_presentation.js";
-import { Visite } from "./visite.js";
+import { VISITES, Visite } from "./visite.js";
 import * as aide from "./aide.js";
 import * as langue from "./langue.js";
 import { tr, trf, trn } from "./langue.js";
@@ -110,7 +110,7 @@ export class Application {
   revoirAide() {
     if (!aide.active(this.conf)) aide.ecrireActif(this.conf, true);
     this._aide_active = true;
-    this.aide_etat = { ...this.aide_etat, presentation_vue: false, visite_vue: false };
+    this.aide_etat = { ...this.aide_etat, presentation_vue: false, visites: {} };
     aide.sauver(this.aide_etat);
     this.visite = null;
   }
@@ -125,14 +125,18 @@ export class Application {
 
   _finirVisite() {
     const nePlus = this.visite !== null && this.visite.ne_plus_afficher;
+    if (this.visite !== null) {
+      this.aide_etat = { ...this.aide_etat, visites: { ...this.aide_etat.visites, [this.visite.lieu]: true } };
+      aide.sauver(this.aide_etat);
+    }
     this.visite = null;
-    this._marquerVu("visite_vue");
     if (nePlus) this.desactiverAide();
     // les appuis faits pendant la visite ne sont pas des tentatives
     const brut = this.source.dernier();
     const e = brut ? tch.versEntree(brut, this.assignation, this.conf) : null;
     this.detecteur = new Detecteur(this.conf);
     this.detecteur._saut_precedent = Boolean(e !== null && e.saut);
+    if (this.onglet === "exercices") this.exercices.entrer(Boolean(e !== null && e.saut), true);
   }
 
   _marquerVu(cle) {
@@ -147,10 +151,20 @@ export class Application {
       this.presentation = new EcranPresentation(this.conf, this.assignation, this.source.dernier());
       return;
     }
-    if (this.visite === null && this.presentation === null && this.ecran_touches === null && !this.aide_etat.visite_vue
-      && this.onglet === "tentative" && this._zones.cercle) {
-      this.visite = new Visite(this.conf, this.assignation, this.source.dernier());
+    const lieu = this._lieuAide();
+    if (this.visite === null && this.presentation === null && this.ecran_touches === null && lieu !== null
+      && !this.aide_etat.visites[lieu] && this._zones_lieu === lieu) {
+      this.visite = new Visite(this.conf, this.assignation, this.source.dernier(), lieu, this._zones);
     }
+  }
+
+  /** Écran affiché, pour sa visite guidée : tentative, session, exercices, ou la clé d'un exercice. */
+  _lieuAide() {
+    if (this.onglet === "tentative") return this.revue === null ? "tentative" : null;
+    if (this.onglet === "session") return this.vue_historique || this.vue_rapport ? null : "session";
+    const ex = this.exercices.courant;
+    if (ex === null) return "exercices";
+    return ex.disponible && ex.cle in VISITES ? ex.cle : null;
   }
 
   ouvrirLangue() {
@@ -431,13 +445,14 @@ export class Application {
     const cote = new Rect(zone.right + marge, marge, largeurInfo, h - 2 * marge);
     const hOnglets = this.barre_externe ? -8 : this._onglets(ctx, zone, polices);
     const gauche = new Rect(zone.left, zone.top + hOnglets + 8, zone.width, zone.height - hOnglets - 8);
+    let zonesSession = null;
     if (this.onglet === "session" && this.vue_rapport && this.rapport !== null) {
       vueRapport.dessiner(ctx, gauche, this.conf, polices, this.rapport);
     } else if (this.onglet === "session" && this.vue_historique) {
       this._lignes_historique = vueHistorique.dessiner(ctx, gauche, this.conf, polices, this.catalogue.sessions(),
         this.selection_historique, this.enregistreur.chemin);
     } else if (this.onglet === "session") {
-      vueSession.dessiner(ctx, gauche, this.conf, polices, this.serie(), this.bilan(), this.mode_match);
+      zonesSession = vueSession.dessiner(ctx, gauche, this.conf, polices, this.serie(), this.bilan(), this.mode_match);
     }
     const hChrono = Math.trunc(gauche.height * 0.33);
     const hVue = gauche.height - hChrono - marge;
@@ -445,7 +460,6 @@ export class Application {
     const vue = new Rect(gauche.left, gauche.top, gauche.width - (lJauges ? lJauges + marge : 0), hVue);
     const rJauges = new Rect(vue.right + marge, gauche.top, lJauges, hVue);
     const chrono = new Rect(gauche.left, vue.bottom + marge, gauche.width, hChrono);
-    this._zones = this.onglet === "tentative" ? { cercle: vue, jauges: lJauges ? rJauges : null, chrono, panneau: cote } : {};
     const t = maintenant();
     const trainee = [];
     const montree = this.montree();
@@ -457,6 +471,11 @@ export class Application {
       }
     }
     if (this.onglet === "exercices") vueExercices.dessiner(ctx, gauche, this.conf, polices, this.exercices, this.dernier, trainee, t);
+    // zones des panneaux de cet écran : cibles des infobulles de l'aide
+    if (this.onglet === "tentative") this._zones = { cercle: vue, jauges: lJauges ? rJauges : null, chrono, panneau: cote };
+    else if (this.onglet === "session") this._zones = zonesSession || {};
+    else this._zones = { ...(this.exercices.zones_aide || {}), panneau: cote };
+    this._zones_lieu = this._lieuAide();
     if (this.onglet === "tentative") {
       const fantome = this.fantome_actif ? this.bilan().meilleure : null;
       const precedentes = this.precedentes();

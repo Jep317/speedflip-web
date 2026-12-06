@@ -13,9 +13,12 @@ const CLE = "speedflip_aide";
 
 export function charger() {
   try {
-    return { presentation_vue: false, visite_vue: false, ...JSON.parse(localStorage.getItem(CLE) || "{}") };
+    const e = { presentation_vue: false, visites: {}, ...JSON.parse(localStorage.getItem(CLE) || "{}") };
+    if (e.visite_vue) e.visites = { tentative: true, ...e.visites };   // ancienne clé (une seule visite)
+    delete e.visite_vue;
+    return e;
   } catch {
-    return { presentation_vue: false, visite_vue: false };
+    return { presentation_vue: false, visites: {} };
   }
 }
 

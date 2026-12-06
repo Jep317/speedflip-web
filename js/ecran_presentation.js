@@ -133,7 +133,7 @@ export function etapeGeste(tp, t) {
   return n;
 }
 
-function secteur(ctx, cx, cy, a1, a2, r0, r1, coul) {
+export function secteur(ctx, cx, cy, a1, a2, r0, r1, coul) {
   // angles en degrés, dans le sens horaire depuis le haut
   const rad = (a) => ((a - 90) * Math.PI) / 180;
   ctx.beginPath();

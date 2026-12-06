@@ -88,6 +88,7 @@ function choix(ctx, rect, polices, mode) {
   const pTxt = polices.get(Math.max(14, Math.trunc(Math.min(haut, larg) * 0.065)));
   const pNum = polices.get(Math.max(16, Math.trunc(Math.min(haut, larg) * 0.08)), true);
   mode.rects_cartes = [];
+  mode.zones_aide = { cartes: new Rect(rect.left, y, rect.width, rect.bottom - y), avance: mode.rect_avance };
   catalogue.EXERCICES.forEach(([cle, nom, phraseBase], i) => {
     const lig = Math.floor(i / COLONNES), col = i % COLONNES;
     const r = new Rect(rect.left + col * (larg + marge), y + lig * (haut + marge), larg, haut);
@@ -155,11 +156,13 @@ function cadre(ctx, rect, conf, polices, mode, dernier, trainee, maintenant) {
     TEXTE_DOUX, [rr.left + 16, rr.bottom - 8], "bottomleft");
 
   let hautMilieu = rc.bottom + marge;
+  mode.zones_aide = { consigne: rc, retour: rr, avance: mode.rect_avance, bandeau: null };
   if (ex.bandeau) {
     const hB = Math.max(56, Math.trunc(rect.height * ex.hauteur_bandeau));
     const rbd = new Rect(rect.left, hautMilieu, rect.width, hB);
     draw.rect(ctx, PANNEAU, rbd, 0, 12);
     ex.dessinerBandeau(ctx, rbd, polices, maintenant);
+    mode.zones_aide.bandeau = rbd;
     hautMilieu = rbd.bottom + marge;
   }
 
@@ -171,6 +174,7 @@ function cadre(ctx, rect, conf, polices, mode, dernier, trainee, maintenant) {
   ex.dessinerCercle(ctx, (x, yy) => geo.versEcran(x, yy, cx, cy, rayon), cx, cy, rayon, polices, dernier, maintenant);
 
   const rCpt = new Rect(rCercle.right + marge, milieu.top, lCpt, milieu.height);
+  Object.assign(mode.zones_aide, { cercle: rCercle, compteurs: rCpt });
   const tuiles = [["Réussites", `${ex.reussites}`, ex.reussites ? VERT : TEXTE], ["Essais", `${ex.essais}`, TEXTE],
     ["Série en cours", `${ex.serie}`, ex.serie >= 3 ? VERT : TEXTE]];
   const hT = (rCpt.height - marge * (tuiles.length - 1)) / tuiles.length;

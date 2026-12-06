@@ -35,6 +35,7 @@ export function dessiner(ctx, rect, conf, polices, tentatives, b, modeMatch) {
 
   const hTuile = Math.max(78, Math.trunc(rect.height * 0.13));
   const tuiles = [];
+  const zones = {};
   tuiles.push(["Tentatives", `${b.n}`, modeMatch ? tr("en mode match") : tr("cette série"), TEXTE]);
   tuiles.push(["Réussite", b.n ? `${fx(b.taux)} %` : "—", `${b.reussites}/${b.n} ` + trf("(score ≥ {s})", { s: conf.session.seuil_reussite }),
     b.taux >= 70 ? VERT : b.taux >= 40 ? ORANGE : b.n ? ROUGE : TEXTE_DOUX]);
@@ -65,6 +66,7 @@ export function dessiner(ctx, rect, conf, polices, tentatives, b, modeMatch) {
     texte(ctx, pLib, sous, TEXTE_DOUX, [r.left + 12, r.bottom - 8], "bottomleft");
   });
 
+  zones.tuiles = new Rect(rect.left, rect.top, rect.width, hTuile);
   const hautMilieu = Math.trunc((rect.height - hTuile - 2 * marge) * 0.56);
   const milieu = new Rect(rect.left, rect.top + hTuile + marge, rect.width, hautMilieu);
   const nuageR = new Rect(milieu.left, milieu.top, Math.min(milieu.height, Math.trunc(milieu.width * 0.5)), milieu.height);
@@ -75,6 +77,7 @@ export function dessiner(ctx, rect, conf, polices, tentatives, b, modeMatch) {
   gaucheDroite(ctx, gd, conf, polices, b);
   const rp = new Rect(gd.left, gd.bottom + marge, lDroite, milieu.bottom - gd.bottom - marge);
   preOrientation(ctx, rp, conf, polices, b);
+  Object.assign(zones, { nuage: nuageR, gauche_droite: gd, pre_orientation: rp });
 
   const bas = new Rect(rect.left, milieu.bottom + marge, rect.width, rect.bottom - milieu.bottom - marge);
   const l3 = (bas.width - 2 * marge) / 3;
@@ -89,6 +92,8 @@ export function dessiner(ctx, rect, conf, polices, tentatives, b, modeMatch) {
   graphe(ctx, new Rect(bas.left + 2 * (l3 + marge), bas.top, l3, bas.height), polices, "Temps de cancel (ms)",
     derniers.map((t) => [t.analyse.v.cancel_ms ?? null, niv(t.analyse.v.cancel_ms, an.cancel_ideal_max_ms, an.cancel_limite_ms)]),
     0, Math.max(200, an.cancel_limite_ms * 1.6), [0, an.cancel_ideal_max_ms]);
+  zones.graphes = bas;
+  return zones;   // zones des panneaux (infobulles de l'aide)
 }
 
 // ----------------------------------------------------------------------------
