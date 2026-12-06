@@ -246,6 +246,13 @@ fantome = true
 # phase 2e saut -> fin du cancel (rose). Le reste (avant le 1er saut, après le
 # cancel) : "pointille" (discret) ou "invisible".
 trace_hors_phases = "pointille"
+# Panneau de la tentative : "liste" (une jauge par critère avec sa correction, les
+# critères réussis repliés en une ligne) ou "tuiles" (cadrans ronds en grille).
+panneau_tentative = "liste"
+# Mesures détaillées sous les jauges (bouton « Afficher les détails »).
+details_tentative = false
+# Chronologie sous le cercle (bouton Chronologie, touche J). Masquée, le cercle prend la place.
+chronologie = true
 
 [jauges]
 # Jauges visuelles : anneau d'angle autour du cercle, jauges de temps à droite.

@@ -22,6 +22,7 @@ import { EcranLangue } from "./ecran_langue.js";
 import { EcranPresentation } from "./ecran_presentation.js";
 import { VISITES, Visite } from "./visite.js";
 import * as aide from "./aide.js";
+import * as cfg from "./config.js";
 import * as langue from "./langue.js";
 import { tr, trf, trn } from "./langue.js";
 import { ModeExercices } from "./exercices/mode.js";
@@ -458,8 +459,9 @@ export class Application {
     } else if (this.onglet === "session") {
       zonesSession = vueSession.dessiner(ctx, gauche, this.conf, polices, this.serie(), this.bilan(), this.mode_match);
     }
-    const hChrono = Math.trunc(gauche.height * 0.33);
-    const hVue = gauche.height - hChrono - marge;
+    const avecChrono = this.conf.affichage.chronologie !== false;
+    const hChrono = avecChrono ? Math.trunc(gauche.height * 0.33) : 0;
+    const hVue = gauche.height - (avecChrono ? hChrono + marge : 0);
     const lJauges = jauges.largeurColonne(this.conf, gauche.width);
     const vue = new Rect(gauche.left, gauche.top, gauche.width - (lJauges ? lJauges + marge : 0), hVue);
     const rJauges = new Rect(vue.right + marge, gauche.top, lJauges, hVue);
@@ -476,7 +478,7 @@ export class Application {
     }
     if (this.onglet === "exercices") vueExercices.dessiner(ctx, gauche, this.conf, polices, this.exercices, this.dernier, trainee, t);
     // zones des panneaux de cet écran : cibles des infobulles de l'aide
-    if (this.onglet === "tentative") this._zones = { cercle: vue, jauges: lJauges ? rJauges : null, chrono, panneau: cote };
+    if (this.onglet === "tentative") this._zones = { cercle: vue, jauges: lJauges ? rJauges : null, chrono: avecChrono ? chrono : null, panneau: cote };
     else if (this.onglet === "session") this._zones = zonesSession || {};
     else this._zones = { ...(this.exercices.zones_aide || {}), panneau: cote };
     this._zones_lieu = this._lieuAide();
@@ -493,11 +495,11 @@ export class Application {
           const [cx, cy, rayon] = vueStick.geometrieCercle(vue);
           draw.circle(ctx, JAUNE, [Math.trunc(cx + pos.x * rayon), Math.trunc(cy - pos.y * rayon)], Math.max(9, Math.floor(rayon / 16)), 3);
         }
-        chronologie.dessiner(ctx, chrono, this.conf, polices, montree, t, ral.instant);
+        if (avecChrono) chronologie.dessiner(ctx, chrono, this.conf, polices, montree, t, ral.instant);
         if (lJauges) jauges.dessinerVerticales(ctx, rJauges, this.conf, polices, vueT, null, precedentes, ral.instant);
       } else {
         vueStick.dessiner(ctx, vue, this.conf, polices, montree, trainee, this.dernier, t, fantome, precedentes);
-        chronologie.dessiner(ctx, chrono, this.conf, polices, montree, t);
+        if (avecChrono) chronologie.dessiner(ctx, chrono, this.conf, polices, montree, t);
         if (lJauges) jauges.dessinerVerticales(ctx, rJauges, this.conf, polices, montree, this.analyseDe(montree), precedentes, t);
       }
       this._dessinerCompte(ctx, vue, polices, t);
@@ -644,6 +646,12 @@ export class Application {
     this.onglet = cle;
   }
 
+  /** Change un réglage [affichage] depuis l'écran (panneau, chronologie) et le garde dans la configuration. */
+  reglerAffichage(cle, valeur) {
+    this.conf.affichage[cle] = valeur;
+    cfg.sauverTexte(cfg.definirValeur(cfg.texteUtilisateur() || cfg.CONFIG_PAR_DEFAUT, "affichage", cle, valeur));
+  }
+
   _sautTenu() {
     return Boolean(this.dernier !== null && this.dernier.saut);
   }
@@ -667,6 +675,12 @@ export class Application {
         this.changerOnglet(cle);
         return;
       }
+    }
+    for (const [r, action] of panneau.clics) {
+      if (!r.collidepoint(pos)) continue;
+      if (action === "details") this.reglerAffichage("details_tentative", !this.conf.affichage.details_tentative);
+      else if (action.startsWith("style:")) this.reglerAffichage("panneau_tentative", action.slice(6));
+      return;
     }
     if (this.onglet === "exercices") this.exercices.clic(pos, this._sautTenu());
     else if (this.onglet === "session" && this.vue_historique) {
@@ -751,6 +765,7 @@ export class Application {
     else if (key === "o") this.objectif_actif = !this.objectif_actif;
     else if (key === "n") this.nouvelleSerie();
     else if (key === "g") this.fantome_actif = !this.fantome_actif;
+    else if (key === "j") this.reglerAffichage("chronologie", this.conf.affichage.chronologie === false);
     else if (key === "m") {
       this.mode_match = !this.mode_match;
       sauverEtat(this.mode_match);

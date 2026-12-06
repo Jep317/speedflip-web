@@ -31,6 +31,16 @@ dans le navigateur, clé `speedflip_aide`, `visites` par écran).
 1er saut (on voit si le stick était déjà préparé en diagonale avant de sauter), pastille ② jaune
 = point de flip au 2e saut. Même forme, couleurs différentes ; la trace jaune va de ① à ②.
 
+**Résultat d'une tentative** (v1.5.0-web) : sous la note, une jauge par critère (angle, cancel,
+délai des sauts, stick au 2e saut, boost, air roll) qui montre la réussite de 0 à 100 % et vire
+au vert quand c'est bon, avec la correction en quelques mots ; le critère qui coûte le plus est
+en haut (« À corriger d'abord »). Deux présentations : **Liste** (par défaut, les critères réussis
+repliés en une ligne) ou **Tuiles** (cadrans en grille) : petite icône en haut à droite du
+panneau, ou Paramètres › Affichage (`[affichage] panneau_tentative`). Les mesures détaillées sont
+derrière « Afficher les détails » (`details_tentative`). La **chronologie** se masque avec le
+bouton Chronologie ou la touche **[J]** (`chronologie`, affichée par défaut) : le cercle prend
+alors toute la hauteur. Corrections courtes : champ `court` des critères dans `js/analyse.js`.
+
 Tout se fait à la souris : onglets et mode Entraînement / Match en haut, boutons de l'onglet
 juste en dessous (revoir, ralenti, 3-2-1-GO, fantôme, objectif, fin de match…), fenêtre
 **Paramètres** (roue dentée) avec recherche, appliquée en direct. Les raccourcis clavier de

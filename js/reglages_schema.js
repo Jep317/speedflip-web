@@ -192,6 +192,13 @@ export const CATEGORIES = [
         ],
       },
       {
+        titre: "Résultat d'une tentative", champs: [
+          { s: "affichage", k: "panneau_tentative", type: "choix", libelle: "Présentation du résultat", aide: "Aussi avec la petite icône en haut à droite du panneau.", options: [["liste", "Liste (une jauge par ligne)"], ["tuiles", "Tuiles (cadrans en grille)"]] },
+          { s: "affichage", k: "details_tentative", type: "interrupteur", libelle: "Mesures détaillées", aide: "Toutes les mesures sous les jauges. Aussi avec « Afficher les détails » dans le panneau." },
+          { s: "affichage", k: "chronologie", type: "interrupteur", libelle: "Chronologie", aide: "Sous le cercle. Masquée, le cercle prend toute la hauteur. Aussi : bouton Chronologie, touche J." },
+        ],
+      },
+      {
         titre: "Jauges", champs: [
           { s: "jauges", k: "verticales", type: "cases", libelle: "Grandes jauges (à droite du cercle)", options: JAUGES },
           { s: "jauges", k: "petites", type: "cases", libelle: "Petites jauges (en dessous)", options: JAUGES },

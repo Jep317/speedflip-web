@@ -29,14 +29,16 @@ export class Analyse {
 }
 
 class Critere {
-  constructor(cle, libelle, sous, niveau, conseil = "") {
-    Object.assign(this, { cle, libelle, sous, niveau, conseil });
+  /** court : la correction en quelques mots, sous la jauge du panneau. */
+  constructor(cle, libelle, sous, niveau, conseil = "", court = "") {
+    Object.assign(this, { cle, libelle, sous, niveau, conseil, court });
   }
 }
 
 class Perte {
-  constructor(cle, libelle, points, niveau, conseil = "") {
-    Object.assign(this, { cle, libelle, points, niveau, conseil });
+  /** sous : réussite du critère (0..1, null pour un avertissement) ; court : correction en quelques mots. */
+  constructor(cle, libelle, points, niveau, conseil = "", sous = null, court = "") {
+    Object.assign(this, { cle, libelle, points, niveau, conseil, sous, court });
   }
 }
 
@@ -87,8 +89,9 @@ export function calculerScore(criteres, avertissements, sc) {
   for (const [c, l] of logs) {
     if (sommeLogs > 0) pertes[c] = (pertes[c] ?? 0) + ((moyenne - score) * l) / sommeLogs;
   }
-  const detail = cles.map((c) => new Perte(c, criteres[c].libelle, pertes[c], criteres[c].niveau, criteres[c].conseil));
-  avertissements.forEach((a, i) => detail.push(new Perte(`avert${i}`, tr("Avertissement"), pertes[`avert${i}`] ?? 0, MOYEN, a)));
+  const detail = cles.map((c) => new Perte(c, criteres[c].libelle, pertes[c], criteres[c].niveau, criteres[c].conseil,
+    criteres[c].sous, criteres[c].court || criteres[c].conseil));
+  avertissements.forEach((a, i) => detail.push(new Perte(`avert${i}`, tr("Avertissement"), pertes[`avert${i}`] ?? 0, MOYEN, a, null, a)));
   // tri stable, comme sorted() de Python
   detail.sort((a, b) => b.points - a.points);
   return [score, detail];
@@ -213,14 +216,17 @@ export function analyser(t, conf) {
     const niv = niveauAngle(t.angle2, conf);
     m.push(new Mesure("angle", tr("Angle du flip"), `${sx(t.angle2)}°`, niv));
     m.push(new Mesure("genre", tr("Type de flip"), tr(genre), niv));
-    let conseil = "";
+    let conseil = "", court = "";
     const zone = { a: sx(t.angle2), min: g(aMin), max: g(aMax) };
-    if (a < aMin) conseil = trf("Flip trop droit ({a}°) : vise 11 h ou 1 h ({min}–{max}°)", zone);
-    else if (a > aMax) {
+    if (a < aMin) {
+      conseil = trf("Flip trop droit ({a}°) : vise 11 h ou 1 h ({min}–{max}°)", zone);
+      court = trf("Trop droit : vise 11 h ou 1 h ({min}–{max}°)", zone);
+    } else if (a > aMax) {
       tropLarge = true;
       conseil = trf("Flip trop sur le côté ({a}°) : vise 11 h ou 1 h ({min}–{max}°)", zone);
+      court = trf("Trop sur le côté : vise 11 h ou 1 h ({min}–{max}°)", zone);
     }
-    crit.angle = new Critere("angle", tr("Angle du flip"), courbe(sc.courbe_angle, ecartAngle), niv, conseil);
+    crit.angle = new Critere("angle", tr("Angle du flip"), courbe(sc.courbe_angle, ecartAngle), niv, conseil, court);
   } else {
     m.push(new Mesure("genre", tr("Type"), tr("double saut"), MAUVAIS));
     m.push(new Mesure("angle", tr("Stick au 2e saut"), trf("{a}° · amplitude {amp}", { a: sx(t.angle2), amp: fx(t.amplitude2, 2) }), MAUVAIS));
@@ -263,7 +269,8 @@ export function analyser(t, conf) {
     m.push(new Mesure("delai", tr("Appui → 2e appui"), `${fx(delai)} ms`, niveauSeuils(delai, ideal, lim)));
     if (v.relache_vers_2e_ms !== null) m.push(new Mesure("relache", tr("Relâche → 2e appui"), `${fx(v.relache_vers_2e_ms)} ms`));
     crit.delai = new Critere("delai", tr("Délai entre les sauts"), courbe(sc.courbe_delai, delai), niveauSeuils(delai, ideal, lim),
-      trf("2e saut trop lent ({ms} ms après le 1er) : enchaîne les deux sauts plus vite", { ms: fx(delai) }));
+      trf("2e saut trop lent ({ms} ms après le 1er) : enchaîne les deux sauts plus vite", { ms: fx(delai) }),
+      trf("Trop lent : enchaîne les deux sauts (moins de {ms} ms)", { ms: g(ideal) }));
   }
 
   // --- Cancel ---
@@ -271,11 +278,13 @@ export function analyser(t, conf) {
   v.cancel_ms = null;
   if (horsAvant) {
     m.push(new Mesure("cancel", tr("Cancel"), tr("sans objet (flip pas vers l'avant)"), MAUVAIS));
-    crit.cancel = new Critere("cancel", tr("Cancel"), 0, MAUVAIS, tr("Flip pas vers l'avant : pas de cancel possible"));
+    crit.cancel = new Critere("cancel", tr("Cancel"), 0, MAUVAIS, tr("Flip pas vers l'avant : pas de cancel possible"),
+      tr("Impossible : le flip ne part pas vers l'avant"));
   } else if (t.type === FLIP) {
     if (pc === null) {
       m.push(new Mesure("cancel", tr("Cancel"), tr("aucun (stick jamais tiré vers le bas)"), MAUVAIS));
-      crit.cancel = new Critere("cancel", tr("Cancel"), 0, MAUVAIS, tr("Pas de cancel : tire le stick vers le bas dès le 2e saut"));
+      crit.cancel = new Critere("cancel", tr("Cancel"), 0, MAUVAIS, tr("Pas de cancel : tire le stick vers le bas dès le 2e saut"),
+        tr("Absent : tire le stick vers le bas dès le 2e saut"));
     } else {
       const cMs = (pc.t - t.t2) * 1000;
       v.cancel_ms = cMs;
@@ -310,13 +319,18 @@ export function analyser(t, conf) {
       const plancher = sc.cancel_profondeur_plancher;
       const sous = courbe(sc.courbe_cancel, cMs) * (plancher + (1 - plancher) * profondeur) * (coteOk ? 1 : sc.cancel_mauvais_cote);
       let conseil = trf("Cancel trop tardif ({ms} ms) : tire le stick vers le bas dès le 2e saut", { ms: fx(cMs) });
-      if (nivTemps === BON && !profOk) conseil = trf("Cancel pas assez vers le bas (Y {y}) : tire le stick à fond vers toi", { y: sx(bas.y, 2) });
-      else if (nivTemps === BON && !coteOk) {
-        conseil = trf(an.cancel_cote_ideal === "meme_cote"
+      let court = tr("Trop tard : tire vers le bas dès le 2e saut");
+      if (nivTemps === BON && !profOk) {
+        conseil = trf("Cancel pas assez vers le bas (Y {y}) : tire le stick à fond vers toi", { y: sx(bas.y, 2) });
+        court = tr("Pas assez bas : tire le stick à fond vers toi");
+      } else if (nivTemps === BON && !coteOk) {
+        const memeCote = an.cancel_cote_ideal === "meme_cote";
+        conseil = trf(memeCote
           ? "Cancel du mauvais côté ({cote}) : tire vers le bas du même côté que le flip"
           : "Cancel du mauvais côté ({cote}) : tire vers le bas du côté opposé au flip", { cote: libelles[cote] });
+        court = tr(memeCote ? "Mauvais côté : tire du même côté que le flip" : "Mauvais côté : tire du côté opposé au flip");
       }
-      crit.cancel = new Critere("cancel", tr("Cancel"), sous, pire(nivTemps, profOk && coteOk ? BON : MOYEN), conseil);
+      crit.cancel = new Critere("cancel", tr("Cancel"), sous, pire(nivTemps, profOk && coteOk ? BON : MOYEN), conseil, court);
     }
   }
 
@@ -332,11 +346,14 @@ export function analyser(t, conf) {
       const quand = avance < 0 ? tr("baissé avant l'appui") : tr("baissé après l'appui");
       m.push(new Mesure("avance", tr("Avance du cancel"), `${sx(avance)} ms · ${quand}`, niveauAvance(avance, conf)));
       if (avance < an.avance_limite_ms && tropLarge && crit.angle && !horsAvant) {
-        crit.angle = new Critere("angle", tr("Angle du flip (dû à l'anticipation)"), 1.0, INFO);
+        crit.angle = new Critere("angle", tr("Angle du flip (dû à l'anticipation)"), 1.0, INFO, "", tr("Dévié par l'anticipation du cancel"));
       }
     }
   }
-  if (encoreBas && tropLarge && crit.angle && crit.angle.niveau !== INFO) crit.angle.conseil = messageEncoreBas(t.y2);
+  if (encoreBas && tropLarge && crit.angle && crit.angle.niveau !== INFO) {
+    crit.angle.conseil = messageEncoreBas(t.y2);
+    crit.angle.court = tr("Stick encore bas au 2e saut : remonte en diagonale");
+  }
   let nivVit = BON;
   if (t.t2 !== null) {
     let etat, niv;
@@ -354,8 +371,10 @@ export function analyser(t, conf) {
     const nivAv = avance === null ? BON : niveauAvance(avance, conf);
     const conseil = nivAv !== BON ? messageAnticipation(avance)
       : trf("Stick en mouvement au 2e appui ({v}/s) : pose le stick en diagonale, puis appuie sur Saut", { v: fx(vit, 1) });
+    const court = nivAv !== BON ? tr("Baissé trop tôt : attends la diagonale pour sauter")
+      : tr("En mouvement : pose le stick, puis saute");
     crit.avance = new Critere("avance", tr("Avance du cancel / stick au 2e appui"), (1 - part) * sAv + part * sVit,
-      pire(nivAv, nivVit === BON ? BON : MOYEN), conseil);
+      pire(nivAv, nivVit === BON ? BON : MOYEN), conseil, court);
   }
 
   // --- Boost ---
@@ -370,10 +389,18 @@ export function analyser(t, conf) {
   if (relache !== null) txt += " · " + trf("lâché à {ms} ms", { ms: fx(ms(relache)) });
   m.push(new Mesure("boost", tr("Boost"), txt, nivB));
   const sousB = (boostDepart ? 0.5 : 0) + 0.5 * courbe(sc.courbe_boost, pct);
-  let conseilB;
-  if (!boostDepart) conseilB = tr("Boost pas tenu au départ : appuie sur Boost avant le 1er saut et garde-le");
-  else conseilB = relache !== null ? trf("Boost lâché trop tôt ({ms} ms) : garde-le pendant tout le flip", { ms: fx(ms(relache)) }) : tr("Garde le boost pendant tout le flip");
-  crit.boost = new Critere("boost", tr("Boost"), sousB, nivB, conseilB);
+  let conseilB, courtB;
+  if (!boostDepart) {
+    conseilB = tr("Boost pas tenu au départ : appuie sur Boost avant le 1er saut et garde-le");
+    courtB = tr("Pas tenu au départ : appuie avant le 1er saut");
+  } else if (relache !== null) {
+    conseilB = trf("Boost lâché trop tôt ({ms} ms) : garde-le pendant tout le flip", { ms: fx(ms(relache)) });
+    courtB = tr("Lâché trop tôt : garde-le tout le flip");
+  } else {
+    conseilB = tr("Garde le boost pendant tout le flip");
+    courtB = tr("Garde-le tout le flip");
+  }
+  crit.boost = new Critere("boost", tr("Boost"), sousB, nivB, conseilB, courtB);
 
   const accel = Boolean(debut && debut.accel);
   v.accel_depart = accel;
@@ -386,7 +413,8 @@ export function analyser(t, conf) {
   if (t.type === FLIP) {
     if (tRoll === null) {
       m.push(new Mesure("air_roll", tr("Air roll"), tr("pas tenu"), MAUVAIS));
-      crit.air_roll = new Critere("air_roll", tr("Air roll"), 0, MAUVAIS, tr("Pas d'air roll : tiens Air roll après le flip pour atterrir droit"));
+      crit.air_roll = new Critere("air_roll", tr("Air roll"), 0, MAUVAIS, tr("Pas d'air roll : tiens Air roll après le flip pour atterrir droit"),
+        tr("Absent : tiens Air roll dès le cancel"));
     } else {
       const eRoll = t.entrees.find((e) => e.t >= tRoll && e.air_roll);
       const quel = eRoll ? (eRoll.roll_g ? "gauche" : eRoll.roll_d ? "droite" : "libre") : "";
@@ -394,17 +422,19 @@ export function analyser(t, conf) {
       const ok = apresT2 <= an.air_roll_delai_max_ms && rollS * 1000 >= an.air_roll_duree_min_ms;
       m.push(new Mesure("air_roll", tr("Air roll"), trf("{quel} · dès {debut} ms · {duree} ms", { quel: tr(quel), debut: fx(ms(tRoll)), duree: fx(rollS * 1000) }), ok ? BON : MOYEN));
       crit.air_roll = new Critere("air_roll", tr("Air roll"), ok ? 1.0 : sc.air_roll_moyen, ok ? BON : MOYEN,
-        trf("Air roll trop tard ou trop court ({apres} ms après le 2e saut, {duree} ms) : tiens-le dès le cancel", { apres: fx(apresT2), duree: fx(rollS * 1000) }));
+        trf("Air roll trop tard ou trop court ({apres} ms après le 2e saut, {duree} ms) : tiens-le dès le cancel", { apres: fx(apresT2), duree: fx(rollS * 1000) }),
+        tr("Trop tard ou trop court : tiens-le dès le cancel"));
     }
   }
 
   // --- Score et verdict ---
   if (t.type === DOUBLE_SAUT) {
     const msg = trf("Double saut : pousse le stick plus loin au 2e saut (amplitude {amp} < zone morte {zm})", { amp: fx(t.amplitude2, 2), zm: g(conf.jeu.zone_morte_dodge) });
-    crit.angle = new Critere("angle", tr("Flip (double saut)"), 0, MAUVAIS, msg);
-    crit.cancel = new Critere("cancel", tr("Cancel"), 0, MAUVAIS, msg);
-    crit.avance = new Critere("avance", tr("Avance du cancel / stick au 2e appui"), 0, MAUVAIS, msg);
-    crit.air_roll = new Critere("air_roll", tr("Air roll"), 0, MAUVAIS, msg);
+    const court = tr("Double saut : pousse le stick plus loin");
+    crit.angle = new Critere("angle", tr("Flip (double saut)"), 0, MAUVAIS, msg, court);
+    crit.cancel = new Critere("cancel", tr("Cancel"), 0, MAUVAIS, msg, court);
+    crit.avance = new Critere("avance", tr("Avance du cancel / stick au 2e appui"), 0, MAUVAIS, msg, court);
+    crit.air_roll = new Critere("air_roll", tr("Air roll"), 0, MAUVAIS, msg, court);
   }
   const ordonne = {};
   for (const c of CRITERES) if (c in crit) ordonne[c] = crit[c];

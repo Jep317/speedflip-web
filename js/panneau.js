@@ -1,14 +1,17 @@
 // Panneau de droite : manette, touches en direct, score + verdict + mesures, liste.
 
-import { BON, INFO, MAUVAIS, MOYEN } from "./analyse.js";
+import { BON, INFO, MAUVAIS, MESSAGE_PRE_BAS, MOYEN } from "./analyse.js";
 import { DOUBLE_SAUT, EN_COURS, FLIP } from "./detection.js";
-import { BLEU, FOND, JAUNE, LIGNE, ORANGE, PANNEAU, ROUGE, TEXTE, TEXTE_DOUX, VERT, Rect, draw, pastille, texte, texteMultiligne } from "./theme.js";
+import { BLEU, FOND, JAUNE, LIGNE, ORANGE, PANNEAU, ROUGE, TEXTE, TEXTE_DOUX, VERT, Rect, css, draw, pastille, texte, texteMultiligne } from "./theme.js";
 import { fx, sx } from "./outils.js";
 import { tr, trf } from "./langue.js";
 
 export const COULEUR_NIVEAU = { [BON]: VERT, [MOYEN]: ORANGE, [MAUVAIS]: ROUGE, [INFO]: TEXTE };
 const GRIS_IGNORE = [95, 100, 115];
 const COURT = { "Speedflip partiel": "partiel", "Flip diagonal": "diagonal" };
+
+/** Zones cliquables du dernier dessin : [Rect, action] (« details », « style:liste », « style:tuiles »). */
+export const clics = [];
 
 /** pied : lignes de raccourcis en bas du panneau (false quand la barre HTML les remplace). */
 export const options = { pied: true };
@@ -19,6 +22,7 @@ export function couleurScore(score) {
 
 export function dessiner(ctx, rect, info, polices, conf, dernier, tentative, analyse, historique, vueBrute,
   echBrut, pleinEcran, intervalleMs, modeMatch, assignation = null, contenu = null) {
+  clics.length = 0;
   draw.rect(ctx, PANNEAU, rect, 0, 12);
   const x = rect.left + 18;
   let y = rect.top + 12;
@@ -60,7 +64,7 @@ export function dessiner(ctx, rect, info, polices, conf, dernier, tentative, ana
   if (vueBrute) vueBruteDessin(ctx, rect, x, y, echBrut, polices, pTitre, p);
   else if (contenu !== null) contenu(ctx, rect, x, y, pTitre, p);
   else {
-    y = dessinerTentative(ctx, rect, x, y, tentative, analyse, polices, pTitre, p);
+    y = dessinerTentative(ctx, rect, x, y, tentative, analyse, polices, pTitre, p, conf);
     const hPied = !options.pied ? 8 : 5 * polices.get(Math.max(12, Math.floor(rect.height / 54))).get_linesize() + 14;
     liste(ctx, rect, x, y, historique, pTitre, p, modeMatch, rect.bottom - hPied);
   }
@@ -78,7 +82,7 @@ export function dessiner(ctx, rect, info, polices, conf, dernier, tentative, ana
   }
 }
 
-function dessinerTentative(ctx, rect, x, y, t, analyse, polices, pTitre, p) {
+function dessinerTentative(ctx, rect, x, y, t, analyse, polices, pTitre, p, conf) {
   const ls = p.get_linesize();
   const largeur = rect.width - 36;
   if (t === null) {
@@ -89,6 +93,7 @@ function dessinerTentative(ctx, rect, x, y, t, analyse, polices, pTitre, p) {
 
   let r = texte(ctx, pTitre, trf("Tentative n° {n}", { n: t.numero }), TEXTE, [x, y]);
   if (t.kickoff) pastille(ctx, p, tr("kickoff"), true, JAUNE, [r.right + 10, r.top + 3]);
+  if (analyse !== null) choixPresentation(ctx, rect.right - 18, y + 2, Math.max(20, pTitre.get_linesize() - 6), conf.affichage.panneau_tentative === "tuiles" ? "tuiles" : "liste");
   y += pTitre.get_linesize() + 2;
 
   if (analyse === null) {
@@ -102,51 +107,227 @@ function dessinerTentative(ctx, rect, x, y, t, analyse, polices, pTitre, p) {
   const r100 = texte(ctx, p, "/100", TEXTE_DOUX, [rs.right + 4, rs.bottom - 10], "bottomleft");
   const pVerdict = polices.get(Math.max(14, Math.floor(rect.height / 40)), true);
   const xv = r100.right + 16;
-  const yv = texteMultiligne(ctx, pVerdict, analyse.verdict, COULEUR_NIVEAU[analyse.niveau_verdict], [xv, y + 6], rect.right - 18 - xv);
+  // Le verdict détaillé est déjà sous la jauge du critère : ici, seulement lequel corriger d'abord.
+  const principal = analyse.detail.find((d) => d.conseil === analyse.verdict && !d.cle.startsWith("avert"));
+  const verdict = principal ? trf("À corriger d'abord : {nom}", { nom: nomCritere(principal) }) : analyse.verdict;
+  const yv = texteMultiligne(ctx, pVerdict, verdict, COULEUR_NIVEAU[analyse.niveau_verdict], [xv, y + 6], rect.right - 18 - xv);
   y = Math.max(rs.bottom, yv) + 6;
   if (analyse.resultat) {
     r = texte(ctx, p, tr("Résultat probable :"), TEXTE_DOUX, [x, y + 4]);
     pastille(ctx, p, tr(analyse.resultat), true, COULEUR_NIVEAU[analyse.niveau_resultat], [r.right + 8, y]);
     y += ls + 14;
   }
-  for (const avert of analyse.avertissements) y = texteMultiligne(ctx, p, tr("Attention : ") + avert, ORANGE, [x, y], largeur) + 6;
-  y = dessinerDetail(ctx, analyse.detail, polices.get(Math.max(12, Math.floor(rect.height / 54))), x, y, largeur);
+  y = (conf.affichage.panneau_tentative === "tuiles" ? dessinerTuiles : dessinerListe)(ctx, analyse, t, polices, p, x, y, largeur, rect.bottom - 60);
 
-  for (const m of analyse.mesures) {
-    if (y > rect.bottom - 150) break;
-    texte(ctx, p, m.libelle, TEXTE_DOUX, [x, y]);
-    if (p.size(m.libelle)[0] + p.size(m.valeur)[0] + 16 > rect.width - 36) y += ls;
-    texte(ctx, p, m.valeur, COULEUR_NIVEAU[m.niveau], [rect.right - 18, y], "topright");
-    y += ls;
+  // Mesures détaillées : repliées par défaut derrière un bouton.
+  const details = Boolean(conf.affichage.details_tentative);
+  const pBtn = polices.get(Math.max(12, Math.floor(rect.height / 52)));
+  const rb = new Rect(x, y + 4, largeur, pBtn.get_linesize() + 10);
+  if (rb.bottom < rect.bottom - 40) {
+    draw.rect(ctx, LIGNE, rb, 1, 8);
+    texte(ctx, pBtn, details ? tr("Masquer les détails ▴") : tr("Afficher les détails ▾"), TEXTE_DOUX, rb.center, "center");
+    clics.push([rb, "details"]);
+    y = rb.bottom + 8;
+  }
+  if (details) {
+    for (const m of analyse.mesures) {
+      if (y > rect.bottom - 2 * ls) break;   // détails demandés : ils passent avant la liste des tentatives
+      texte(ctx, p, m.libelle, TEXTE_DOUX, [x, y]);
+      if (p.size(m.libelle)[0] + p.size(m.valeur)[0] + 16 > largeur) y += ls;
+      texte(ctx, p, m.valeur, COULEUR_NIVEAU[m.niveau], [rect.right - 18, y], "topright");
+      y += ls;
+    }
   }
   return y + 10;
 }
 
-const NOMS_COURTS = { angle: "Angle", cancel: "Cancel", delai: "Délai sauts", avance: "Avance / stick", boost: "Boost", air_roll: "Air roll" };
+// ---------------------------------------------------------------------------
+// Jauges des critères : réussite 0..100 %, verte quand c'est bon, et la correction en quelques mots.
 
-export function dessinerDetail(ctx, detail, p, x, y, largeur, seuil = 0.5) {
-  const pertes = detail.filter((d) => d.points >= seuil);
-  if (!pertes.length) return y;
-  const ls = p.get_linesize();
-  texte(ctx, p, tr("Points perdus"), TEXTE_DOUX, [x, y]);
-  y += ls;
-  const colNom = Math.max(...[...Object.values(NOMS_COURTS), "Avertissement"].map((n) => p.size(tr(n))[0])) + 10;
-  const colVal = p.size("−00")[0] + 6;
-  const largBarre = Math.max(20, largeur - colNom - colVal);
-  const echelle = Math.max(25, pertes[0].points);
-  for (const d of pertes) {
-    const coul = COULEUR_NIVEAU[d.niveau] ?? TEXTE;
-    texte(ctx, p, d.cle in NOMS_COURTS ? tr(NOMS_COURTS[d.cle]) : d.libelle, TEXTE_DOUX, [x, y]);
-    const fond = new Rect(x + colNom, y + Math.floor(ls / 2) - 4, largBarre, 8);
-    draw.rect(ctx, LIGNE, fond, 0, 4);
-    draw.rect(ctx, coul, new Rect(fond.left, fond.top, Math.max(3, Math.trunc((largBarre * d.points) / echelle)), 8), 0, 4);
-    texte(ctx, p, `−${fx(d.points)}`, coul, [x + largeur, y], "topright");
-    y += ls;
+const NOMS_COURTS = { angle: "Angle", cancel: "Cancel", delai: "Délai sauts", avance: "Stick au 2e saut", boost: "Boost", air_roll: "Air roll" };
+const OK_COURT = {
+  angle: "Dans la zone", cancel: "Rapide et franc", delai: "Bon rythme",
+  avance: "Stick posé, cancel après l'appui", boost: "Tenu tout le flip", air_roll: "Au bon moment",
+};
+
+const estBon = (d) => d.niveau === BON || d.niveau === INFO;
+const nomCritere = (d) => (d.cle in NOMS_COURTS ? tr(NOMS_COURTS[d.cle]) : d.libelle);
+
+/** Valeur mesurée, en quelques caractères, à côté du nom du critère. */
+export function valeurCourte(cle, a, t) {
+  const v = a.v;
+  const msTxt = (x) => (x === null || x === undefined ? "—" : `${fx(x)} ms`);
+  if (cle === "angle") return t.type === FLIP ? `${sx(t.angle2)}°` : tr("double saut");
+  if (cle === "cancel") return msTxt(v.cancel_ms);
+  if (cle === "delai") return msTxt(v.delai_sauts_ms);
+  if (cle === "avance") return v.avance_cancel_ms === null || v.avance_cancel_ms === undefined ? "—" : `${sx(v.avance_cancel_ms)} ms`;
+  if (cle === "boost") return `${fx(v.boost_pourcentage)} %`;
+  if (cle === "air_roll") return v.air_roll_debut_ms === null || v.air_roll_debut_ms === undefined ? tr("pas tenu") : msTxt(v.air_roll_duree_ms);
+  return "";
+}
+
+/** Correction courte d'un avertissement (le message complet reste dans le verdict et les détails). */
+function avertCourt(d) {
+  return d.court === tr(MESSAGE_PRE_BAS) ? tr("Pré-orientation trop basse : garde le stick plus à l'horizontale") : d.court;
+}
+
+/** Coupe un texte en lignes de `largeur` px au plus ; `max` lignes, la dernière finit par « … ». */
+function couper(p, chaine, largeur, max = 99) {
+  const lignes = [];
+  let ligne = "";
+  for (const mot of String(chaine).split(/\s+/).filter(Boolean)) {
+    const essai = `${ligne} ${mot}`.trim();
+    if (p.size(essai)[0] > largeur && ligne) {
+      lignes.push(ligne);
+      ligne = mot;
+    } else ligne = essai;
   }
-  return y + 6;
+  if (ligne) lignes.push(ligne);
+  if (lignes.length > max) {
+    lignes.length = max;
+    let der = lignes[max - 1];
+    while (der && p.size(der + "…")[0] > largeur) der = der.slice(0, -1);
+    lignes[max - 1] = der.trimEnd() + "…";
+  }
+  return lignes;
+}
+
+function barre(ctx, rect, sous, coul) {
+  draw.rect(ctx, LIGNE, rect, 0, Math.floor(rect.height / 2));
+  const w = Math.max(rect.height, Math.trunc(rect.width * Math.max(0, Math.min(1, sous ?? 0))));
+  draw.rect(ctx, coul, new Rect(rect.left, rect.top, w, rect.height), 0, Math.floor(rect.height / 2));
+}
+
+/** A · Liste : une ligne par critère à corriger (jauge + correction), les critères réussis repliés. */
+function dessinerListe(ctx, analyse, t, polices, p, x, y, largeur, bas) {
+  const ls = p.get_linesize();
+  const pNom = polices.get(p.taille ?? Math.max(13, ls - 5), true);
+  const pConseil = polices.get(Math.max(12, Math.round((p.taille ?? 14) * 0.92)));
+  const crit = analyse.detail.filter((d) => !d.cle.startsWith("avert"));
+  const averts = analyse.detail.filter((d) => d.cle.startsWith("avert"));
+  const hBarre = Math.max(10, Math.round(ls * 0.6));
+  for (const d of crit.filter((c) => !estBon(c))) {
+    if (y > bas) return y;
+    const coul = COULEUR_NIVEAU[d.niveau] ?? TEXTE;
+    draw.line(ctx, [38, 42, 53], [x, y], [x + largeur, y], 1);
+    y += 5;
+    texte(ctx, pNom, nomCritere(d), TEXTE, [x, y]);
+    const pts = d.points >= 0.5 ? ` · −${fx(d.points)} ${tr("pts")}` : "";
+    texte(ctx, p, valeurCourte(d.cle, analyse, t) + pts, coul, [x + largeur, y], "topright");
+    y += ls + 2;
+    barre(ctx, new Rect(x, y, largeur, hBarre), d.sous, coul);
+    y += hBarre + 4;
+    for (const l of couper(pConseil, d.court, largeur, 2)) {
+      texte(ctx, pConseil, l, TEXTE, [x, y]);
+      y += pConseil.get_linesize();
+    }
+    y += 4;
+  }
+  for (const d of crit.filter(estBon)) {
+    if (y > bas) return y;
+    draw.line(ctx, [38, 42, 53], [x, y], [x + largeur, y], 1);
+    y += 4;
+    const r = texte(ctx, p, "✓", VERT, [x, y]);
+    texte(ctx, p, nomCritere(d), TEXTE_DOUX, [r.right + 6, y]);
+    texte(ctx, p, valeurCourte(d.cle, analyse, t), d.niveau === INFO ? TEXTE_DOUX : VERT, [x + largeur, y], "topright");
+    y += ls + 2;
+  }
+  y = dessinerAverts(ctx, averts, pConseil, x, y + 4, largeur, bas);
+  return y;
+}
+
+function dessinerAverts(ctx, averts, p, x, y, largeur, bas) {
+  for (const d of averts) {
+    if (y > bas) break;
+    const pts = d.points >= 0.5 ? `  (−${fx(d.points)})` : "";
+    const lignes = couper(p, "⚠ " + avertCourt(d) + pts, largeur - 20, 2);
+    const h = lignes.length * p.get_linesize() + 10;
+    draw.rect(ctx, [43, 36, 23], new Rect(x, y, largeur, h), 0, 8);
+    let yy = y + 5;
+    for (const l of lignes) {
+      texte(ctx, p, l, ORANGE, [x + 10, yy]);
+      yy += p.get_linesize();
+    }
+    y += h + 6;
+  }
+  return y;
+}
+
+function anneau(ctx, centre, r, sous, coul, police) {
+  const ep = Math.max(4, Math.round(r / 4));
+  draw.circle(ctx, LIGNE, centre, r, ep);
+  const f = Math.max(0, Math.min(1, sous ?? 0));
+  if (f > 0) {
+    ctx.beginPath();
+    ctx.strokeStyle = css(coul);
+    ctx.lineWidth = ep;
+    ctx.lineCap = "round";
+    ctx.arc(centre[0], centre[1], r - ep / 2, -Math.PI / 2, -Math.PI / 2 + Math.max(0.05, f) * 2 * Math.PI);
+    ctx.stroke();
+    ctx.lineCap = "butt";
+  }
+  texte(ctx, police, `${Math.round(f * 100)}%`, coul, centre, "center");
+}
+
+/** B · Tuiles : un cadran rond par critère, en grille de 2 colonnes ; le pire est entouré. */
+function dessinerTuiles(ctx, analyse, t, polices, p, x, y, largeur, bas) {
+  const ls = p.get_linesize();
+  const pNom = polices.get(p.taille ?? Math.max(13, ls - 5), true);
+  const pPetit = polices.get(Math.max(11, Math.round((p.taille ?? 14) * 0.85)));
+  const pPct = polices.get(Math.max(9, Math.round((p.taille ?? 14) * 0.6)), true);
+  const crit = analyse.detail.filter((d) => !d.cle.startsWith("avert"));
+  const averts = analyse.detail.filter((d) => d.cle.startsWith("avert"));
+  const pire = crit.find((d) => !estBon(d) && d.points >= 0.5) ?? null;
+  const gap = 8;
+  const lt = Math.floor((largeur - gap) / 2);
+  const r = Math.max(20, Math.round(ls * 1.25));
+  const hTuile = Math.max(2 * r, 2 * ls) + 2 * pPetit.get_linesize() + 22;
+  crit.forEach((d, i) => {
+    const tx = x + (i % 2) * (lt + gap);
+    const ty = y + Math.floor(i / 2) * (hTuile + gap);
+    if (ty + hTuile > bas + 60) return;
+    const coul = COULEUR_NIVEAU[d.niveau] ?? TEXTE;
+    const rt = new Rect(tx, ty, lt, hTuile);
+    draw.rect(ctx, [32, 36, 47], rt, 0, 10);
+    if (d === pire) draw.rect(ctx, coul, rt, 2, 10);
+    const c = [tx + 10 + r, ty + 8 + r];
+    anneau(ctx, c, r, d.niveau === INFO ? 1 : d.sous, d.niveau === INFO ? TEXTE_DOUX : coul, pPct);
+    const xt = c[0] + r + 10;
+    texte(ctx, pNom, nomCritere(d), TEXTE, [xt, ty + 8]);
+    const pts = d.points >= 0.5 ? ` · −${fx(d.points)}` : "";
+    texte(ctx, pPetit, valeurCourte(d.cle, analyse, t) + pts, d.niveau === INFO ? TEXTE_DOUX : coul, [xt, ty + 10 + ls]);
+    const conseil = d.niveau === BON ? tr(OK_COURT[d.cle] ?? "") : d.court;
+    let yy = ty + 14 + 2 * r;
+    for (const l of couper(pPetit, conseil, lt - 20, 2)) {
+      texte(ctx, pPetit, l, estBon(d) ? TEXTE_DOUX : TEXTE, [tx + 10, yy]);
+      yy += pPetit.get_linesize();
+    }
+  });
+  y += Math.ceil(crit.length / 2) * (hTuile + gap) + 2;
+  return dessinerAverts(ctx, averts, pPetit, x, y, largeur, bas);
+}
+
+/** Deux petites icônes (liste / tuiles) en haut à droite du panneau. */
+function choixPresentation(ctx, droite, haut, taille, style) {
+  const c = taille;
+  [["tuiles", droite - c], ["liste", droite - 2 * c - 4]].forEach(([nom, gx]) => {
+    const r = new Rect(gx, haut, c, c);
+    const actif = style === nom;
+    draw.rect(ctx, actif ? LIGNE : [32, 36, 47], r, 0, 6);
+    const coul = actif ? TEXTE : TEXTE_DOUX;
+    const m = Math.round(c * 0.25), w = c - 2 * m;
+    if (nom === "liste") {
+      for (let i = 0; i < 3; i++) draw.rect(ctx, coul, new Rect(r.left + m, r.top + m + Math.round((i * (w - 2)) / 2), w, 2));
+    } else {
+      const s = Math.floor((w - 2) / 2);
+      for (let i = 0; i < 4; i++) draw.rect(ctx, coul, new Rect(r.left + m + (i % 2) * (s + 2), r.top + m + Math.floor(i / 2) * (s + 2), s, s), 0, 1);
+    }
+    clics.push([r, "style:" + nom]);
+  });
 }
 
 function liste(ctx, rect, x, y, historique, pTitre, p, modeMatch, bas = null) {
+  if (y + pTitre.get_linesize() + p.get_linesize() > (bas === null ? rect.bottom - 76 : bas)) return;   // plus de place (détails ouverts)
   draw.line(ctx, LIGNE, [x, y - 4], [rect.right - 18, y - 4], 1);
   texte(ctx, pTitre, tr("Tentatives"), TEXTE, [x, y]);
   y += pTitre.get_linesize();

@@ -137,7 +137,7 @@ export class Interface {
   commande(cmd) {
     const app = this.app;
     const cles = {
-      precedente: "arrowleft", suivante: "arrowright", direct: " ", ralenti: "r", compte: "k", fantome: "g",
+      precedente: "arrowleft", suivante: "arrowright", direct: " ", ralenti: "r", compte: "k", fantome: "g", chronologie: "j",
       objectif: "o", nouvelle_serie: "n", touches: "c", vue_brute: "d", image: "p",
     };
     if (cmd in cles) app.touche(cles[cmd]);
@@ -273,6 +273,7 @@ export class Interface {
     this._attr(g("ralenti"), "disabled", montree === null || montree.t_fin === null);
     this._classe(g("compte"), "actif", app.compte.actif);
     this._classe(g("fantome"), "actif", app.fantome_actif);
+    this._classe(g("chronologie"), "actif", app.conf.affichage.chronologie !== false);
     const objectif = app.conf.entrainement.objectif_serie;
     this._classe(g("objectif"), "actif", app.objectif_actif && objectif > 0);
     this._attr(g("objectif"), "disabled", objectif <= 0);
