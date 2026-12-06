@@ -27,6 +27,10 @@ la souris, au clavier ou à la manette (stick + A). « Ne plus afficher l'aide �
 revoir. Code : `js/aide.js`, `js/ecran_presentation.js`, `js/visite.js` (ce qui a été vu reste
 dans le navigateur, clé `speedflip_aide`, `visites` par écran).
 
+**Repères des sauts sur le cercle** (v1.4.3-web) : pastille ① blanche = position du stick au
+1er saut (on voit si le stick était déjà préparé en diagonale avant de sauter), pastille ② jaune
+= point de flip au 2e saut. Même forme, couleurs différentes ; la trace jaune va de ① à ②.
+
 Tout se fait à la souris : onglets et mode Entraînement / Match en haut, boutons de l'onglet
 juste en dessous (revoir, ralenti, 3-2-1-GO, fantôme, objectif, fin de match…), fenêtre
 **Paramètres** (roue dentée) avec recherche, appliquée en direct. Les raccourcis clavier de

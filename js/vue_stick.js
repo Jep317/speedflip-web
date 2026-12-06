@@ -172,10 +172,10 @@ function legende(ctx, rect, conf, polices, rayon) {
   }
   x = rect.left + 16;
   const cy = y2 - Math.floor(ls / 2);
-  rond(ctx, TEXTE, [x + 6, cy], 6);
-  x = texte(ctx, p, tr("1er saut"), TEXTE_DOUX, [x + 18, y2], "bottomleft").right + 16;
-  etoile(ctx, JAUNE, [x + 7, cy], 9);
-  x = texte(ctx, p, tr("2e saut"), TEXTE_DOUX, [x + 20, y2], "bottomleft").right + 16;
+  pastilleNumero(ctx, polices, TEXTE, [x + 8, cy], 8, "1");
+  x = texte(ctx, p, tr("1er saut"), TEXTE_DOUX, [x + 22, y2], "bottomleft").right + 16;
+  pastilleNumero(ctx, polices, JAUNE, [x + 8, cy], 8, "2");
+  x = texte(ctx, p, tr("2e saut"), TEXTE_DOUX, [x + 22, y2], "bottomleft").right + 16;
   croix(ctx, ROUGE, [x + 6, cy], 5, 3);
   x = texte(ctx, p, tr("cancel"), TEXTE_DOUX, [x + 18, y2], "bottomleft").right + 22;
   draw.line(ctx, COUL_PHASE_FLIP, [x, cy], [x + 18, cy], 4);
@@ -228,6 +228,14 @@ export function pointilles(ctx, coul, pts, largeur, tiret = 6, trou = 6) {
   }
 }
 
+/** Pastille numérotée du cercle : ① blanche = 1er saut (position du stick à l'appui, utile
+ *  pour voir une pré-orientation avant le saut), ② jaune = 2e saut (point de flip). */
+function pastilleNumero(ctx, polices, coul, p, r, chiffre) {
+  draw.circle(ctx, FOND, [Math.trunc(p[0]), Math.trunc(p[1])], r + 3);
+  rond(ctx, coul, p, r, FOND);
+  texte(ctx, polices.get(Math.max(11, Math.floor(r * 1.4)), true), chiffre, FOND, [p[0], p[1] + 1], "center");
+}
+
 function dessinerTentative(ctx, ecran, rect, t, conf, polices, rayon, cx, cy) {
   const seuil = conf.speedflip.seuil_cancel_y;
   const w = Math.max(3, Math.floor(rayon / 60));
@@ -261,12 +269,13 @@ function dessinerTentative(ctx, ecran, rect, t, conf, polices, rayon, cx, cy) {
   }
 
   const debut = mesures.entreeA(t, t.t1);
-  if (debut !== null) rond(ctx, TEXTE, ecran(debut.x, debut.y), Math.max(6, Math.floor(rayon / 30)));
+  const rPastille = Math.max(9, Math.floor(rayon / 17));
+  if (debut !== null) pastilleNumero(ctx, polices, TEXTE, ecran(debut.x, debut.y), rPastille, "1");
   const pc = mesures.pointCancel(t, seuil);
   if (pc !== null) croix(ctx, ROUGE, ecran(pc.x, pc.y), Math.max(6, Math.floor(rayon / 30)), Math.max(3, Math.floor(rayon / 70)));
 
   if (t.t2 !== null) {
-    etoile(ctx, JAUNE, ecran(t.x2, t.y2), Math.max(10, Math.floor(rayon / 18)));
+    pastilleNumero(ctx, polices, JAUNE, ecran(t.x2, t.y2), rPastille, "2");
     if (t.type === FLIP) {
       const coul = COULEUR[niveauAngle(t.angle2, conf)];
       valeurAngle(ctx, rect, polices, rayon, cx, cy, [[`${sx(t.angle2)}°`, coul],

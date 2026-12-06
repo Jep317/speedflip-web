@@ -664,7 +664,7 @@ export default {
  "Tire": "Pull",
  "Tirer": "Pull",
  "Tolérance avant le rouge": "Tolerance before red",
- "Ton stick gauche, en direct. Pendant un essai, la trace jaune va du 1er au 2e saut, la rose montre le cancel. L'étoile marque le départ du flip : vise les zones vertes (11 h ou 1 h).": "Your left stick, live. During an attempt, the yellow trace goes from the 1st to the 2nd jump, the pink one shows the cancel. The star marks where the flip starts: aim for the green zones (11 or 1 o'clock).",
+ "Ton stick gauche, en direct. Pendant un essai, la pastille ① blanche montre le stick au 1er saut (tu peux déjà t'y préparer en diagonale), la ② jaune le départ du flip au 2e saut : vise les zones vertes (11 h ou 1 h). La trace jaune va de ① à ②, la rose montre le cancel.": "Your left stick, live. During an attempt, the white ① disc shows the stick at the 1st jump (you can already set up the diagonal there), the yellow ② where the flip starts at the 2nd jump: aim for the green zones (11 or 1 o'clock). The yellow trace goes from ① to ②, the pink one shows the cancel.",
  "Touches": "Buttons",
  "Touches de la manette": "Controller buttons",
  "Touches de la manette : suis les consignes à l'écran": "Controller buttons: follow the instructions on screen",

@@ -3,8 +3,9 @@
 // (présentation + infobulles), faite d'abord sur le web ; l'appli Windows la recevra en 1.4.0.
 // 1.4.1 = infobulles sur Session, Exercices et chaque exercice, avec démos.
 // 1.4.2 = mode Match expliqué (page de présentation, infobulles, visite à son 1er usage).
+// 1.4.3 = repères des sauts sur le cercle : pastille ① blanche (1er saut) et ② jaune (2e saut).
 
-export const VERSION = "1.4.2-web";
+export const VERSION = "1.4.3-web";
 
 export function versionComplete() {
   return `v${VERSION}`;

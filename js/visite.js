@@ -42,7 +42,7 @@ function elementBarre(cible, l) {
 
 export const VISITES = {
   tentative: [
-    { cible: "cercle", titre: "Le cercle du stick", texte: "Ton stick gauche, en direct. Pendant un essai, la trace jaune va du 1er au 2e saut, la rose montre le cancel. L'étoile marque le départ du flip : vise les zones vertes (11 h ou 1 h)." },
+    { cible: "cercle", titre: "Le cercle du stick", texte: "Ton stick gauche, en direct. Pendant un essai, la pastille ① blanche montre le stick au 1er saut (tu peux déjà t'y préparer en diagonale), la ② jaune le départ du flip au 2e saut : vise les zones vertes (11 h ou 1 h). La trace jaune va de ① à ②, la rose montre le cancel." },
     { cible: "jauges", titre: "La jauge de cancel", texte: "Elle monte pendant le flip, jusqu'à ce que tu tires le stick vers le bas. Reste dans le vert : moins de {ms} après le 2e saut. Dessous, la petite barre montre le délai entre tes deux sauts." },
     { cible: "panneau", titre: "Score et conseil", texte: "Après chaque tentative : une note sur 100, le résultat probable et une phrase avec le défaut qui coûte le plus de points. Corrige celui-là d'abord." },
     { cible: "chrono", titre: "La chronologie", texte: "Le temps de la tentative, de gauche à droite (0 = 1er saut). Barres : saut, boost, air roll. Courbes : position du stick. Les repères montrent le 2e saut et le cancel." },
