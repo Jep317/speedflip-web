@@ -82,32 +82,55 @@ export function nbLignes(txt, police, largeur) {
 }
 
 // --- Animation du geste ---------------------------------------------------------------
-const DUREE = 4.2;
+// D'abord au ralenti, temps par temps (environ 2 s chacun, avec sa légende), puis deux fois
+// à vitesse réelle. Chaque tempo donne les instants (s) des événements du geste.
+const LENT = {
+  boost: [0.7, 12.0], j1: [2.4, 3.0], diag: [3.1, 4.3], j2: [6.8, 7.9], cancel: [9.0, 9.6], retour: [11.3, 11.9],
+  fondu: 11.9, fin: 12.6, debuts: [0, 2.2, 4.5, 6.6, 8.7], finEtapes: 11.3,
+};
+const REEL = {
+  boost: [0.3, 2.6], j1: [0.6, 0.72], diag: [0.75, 1.05], j2: [1.32, 1.44], cancel: [1.34, 1.44], retour: [2.4, 2.8],
+  fondu: 3.4, fin: 4.2, debuts: [0, 0.6, 1.05, 1.32, 1.4], finEtapes: 2.8,
+};
+export const DUREE_GESTE = LENT.fin + 2 * REEL.fin;
+const ETAPES_GESTE = [
+  ["Boost", "Tiens le boost dès le départ"],
+  ["1er saut", "1er saut court, puis stick vers la diagonale (11 h ou 1 h)"],
+  ["Diagonale", "Stick posé dans la zone verte, stable"],
+  ["2e saut", "2e saut : le flip part en diagonale"],
+  ["Cancel", "Cancel : tire le stick vers le bas, tout de suite après"],
+];
 const MANETTE = new Path2D("M70,18 H200 C238,18 256,40 264,76 L278,146 C283,174 266,186 248,181 C231,176 218,158 206,143 H64 C52,158 39,176 22,181 C4,186 -13,174 -8,146 L6,76 C14,40 32,18 70,18 Z");
 
 function lisse(a) { return a * a * (3 - 2 * a); }
 function mel(p, q, a) { return [p[0] + (q[0] - p[0]) * a, p[1] + (q[1] - p[1]) * a]; }
+const dans = (t, [a, b]) => t >= a && t < b;
 
-/** Position du stick (x, y vers le haut) à l'instant t de la boucle : centre → 11 h → 2e saut → cancel vers 7 h. */
-export function stickGeste(t) {
+/** Tempo et instant dans ce tempo, pour un instant de la boucle complète. */
+export function phaseGeste(secondes) {
+  const t = ((secondes % DUREE_GESTE) + DUREE_GESTE) % DUREE_GESTE;
+  if (t < LENT.fin) return { tempo: LENT, t, lent: true };
+  return { tempo: REEL, t: (t - LENT.fin) % REEL.fin, lent: false };
+}
+
+/** Position du stick (x, y vers le haut) : centre → 11 h → 2e saut → cancel vers 7 h → centre. */
+export function stickGeste(tp, t) {
   const c = [0, 0], d = [-0.475, 0.823], k = [-0.5, -0.866];
-  if (t < 0.75) return c;
-  if (t < 1.05) return mel(c, d, lisse((t - 0.75) / 0.3));
-  if (t < 1.32) return d;
-  if (t < 1.42) return mel(d, k, lisse((t - 1.32) / 0.1));
-  if (t < 2.4) return k;
-  if (t < 2.8) return mel(k, c, lisse((t - 2.4) / 0.4));
+  if (t < tp.diag[0]) return c;
+  if (t < tp.diag[1]) return mel(c, d, lisse((t - tp.diag[0]) / (tp.diag[1] - tp.diag[0])));
+  if (t < tp.cancel[0]) return d;
+  if (t < tp.cancel[1]) return mel(d, k, lisse((t - tp.cancel[0]) / (tp.cancel[1] - tp.cancel[0])));
+  if (t < tp.retour[0]) return k;
+  if (t < tp.retour[1]) return mel(k, c, lisse((t - tp.retour[0]) / (tp.retour[1] - tp.retour[0])));
   return c;
 }
 
-/** Étape de l'animation : [numéro affiché, légende] (textes en français, traduits au dessin). */
-export function etapeGeste(t) {
-  if (t >= 2.8) return ["", "Et on recommence…"];
-  if (t >= 1.44) return ["5/5", "Cancel : tire le stick vers le bas, tout de suite"];
-  if (t >= 1.32) return ["4/5", "2e saut : le flip part en diagonale"];
-  if (t >= 1.05) return ["3/5", "Stick posé dans la zone verte, stable"];
-  if (t >= 0.6) return ["2/5", "1er saut court, puis stick en diagonale (11 h ou 1 h)"];
-  return ["1/5", "Tiens le boost dès le départ"];
+/** Numéro de l'étape en cours (0 à 4), ou -1 avant / après le geste. */
+export function etapeGeste(tp, t) {
+  if (t >= tp.finEtapes) return -1;
+  let n = 0;
+  tp.debuts.forEach((d, i) => { if (t >= d) n = i; });
+  return n;
 }
 
 function secteur(ctx, cx, cy, a1, a2, r0, r1, coul) {
@@ -121,23 +144,24 @@ function secteur(ctx, cx, cy, a1, a2, r0, r1, coul) {
   ctx.fill();
 }
 
-/** Dessine l'animation dans `rect` (proportions 560 × 300 gardées), à l'instant `secondes`. */
+/** Dessine l'animation dans `rect` (proportions 560 × 340 gardées), à l'instant `secondes` de la boucle. */
 export function dessinerGeste(ctx, polices, rect, secondes) {
-  const t = ((secondes % DUREE) + DUREE) % DUREE;
-  const s = Math.min(rect.width / 560, rect.height / 300);
-  const ox = rect.centerx - 280 * s, oy = rect.centery - 150 * s;
+  const { tempo: tp, t, lent } = phaseGeste(secondes);
+  const s = Math.min(rect.width / 560, rect.height / 340);
+  const ox = rect.centerx - 280 * s, oy = rect.centery - 170 * s;
   ctx.save();
   ctx.translate(ox, oy);
   ctx.scale(s, s);
-  draw.rect(ctx, PANNEAU, new Rect(0, 0, 560, 300), 0, 12);
+  draw.rect(ctx, PANNEAU, new Rect(0, 0, 560, 340), 0, 12);
   const p12 = polices.get(12), p11 = polices.get(11), p10g = polices.get(10, true);
   texte(ctx, p12, tr("Ta manette, vue de dessus"), TEXTE_DOUX, [150, 14], "midtop");
   texte(ctx, p12, tr("Ce que l'analyseur voit"), TEXTE_DOUX, [430, 14], "midtop");
+  texte(ctx, polices.get(11, true), lent ? tr("AU RALENTI") : tr("VITESSE RÉELLE"), lent ? BLEU : ORANGE, [548, 244], "bottomright");
 
-  const st = stickGeste(t);
-  const boost = t > 0.3 && t < 2.6;
-  const saut = (t > 0.6 && t < 0.72) || (t > 1.32 && t < 1.44);
-  const geste = t > 0.75 && t < 2.8;
+  const st = stickGeste(tp, t);
+  const boost = dans(t, tp.boost);
+  const saut = dans(t, tp.j1) || dans(t, tp.j2);
+  const geste = t >= tp.diag[0] && t < tp.retour[1];
   // manette vue de dessus
   ctx.save();
   ctx.translate(16, 60);
@@ -155,6 +179,8 @@ export function dessinerGeste(ctx, polices, rect, secondes) {
   draw.polygon(ctx, [52, 57, 70], [[94, 110], [104, 110], [104, 100], [114, 100], [114, 110], [124, 110], [124, 120], [114, 120], [114, 130], [104, 130], [104, 120], [94, 120]]);
   draw.circle(ctx, [52, 57, 70], [212, 58], 9);
   draw.circle(ctx, [52, 57, 70], [194, 76], 9);
+  if (boost) draw.circle(ctx, [255, 150, 40, 70], [230, 76], 14);
+  if (saut) draw.circle(ctx, [80, 200, 120, 70], [212, 94], 14);
   draw.circle(ctx, boost ? ORANGE : [52, 57, 70], [230, 76], 9);
   draw.circle(ctx, saut ? VERT : [52, 57, 70], [212, 94], 9);
   texte(ctx, p10g, "A", FOND, [212, 94], "center");
@@ -182,31 +208,47 @@ export function dessinerGeste(ctx, polices, rect, secondes) {
   texte(ctx, p11, tr("11 h"), TEXTE_DOUX, [cx - 0.5 * (R + 12), cy - 0.866 * (R + 12)], "bottomright");
   texte(ctx, p11, tr("1 h"), TEXTE_DOUX, [cx + 0.5 * (R + 12), cy - 0.866 * (R + 12)], "bottomleft");
   const vers = (p) => [cx + p[0] * R, cy - p[1] * R];
-  const fondu = t < 3.4 ? 1 : Math.max(0, 1 - (t - 3.4) / 0.8);
+  const fondu = t < tp.fondu ? 1 : Math.max(0, 1 - (t - tp.fondu) / (tp.fin - tp.fondu));
   const trace = (a, b, coul) => {
     if (t < a) return;
     const fin = Math.min(t, b), pts = [];
-    for (let i = 0; i <= 24; i++) pts.push(vers(stickGeste(a + ((fin - a) * i) / 24)));
+    for (let i = 0; i <= 30; i++) pts.push(vers(stickGeste(tp, a + ((fin - a) * i) / 30)));
     ctx.globalAlpha = fondu;
     draw.lines(ctx, coul, false, pts, 3);
     ctx.globalAlpha = 1;
   };
-  trace(0.6, 1.32, JAUNE);
-  trace(1.32, 2.2, ROSE);
-  if (t >= 1.32 && fondu > 0) {
-    const e = vers(stickGeste(1.32));
+  trace(tp.j1[0], tp.j2[0], JAUNE);
+  trace(tp.j2[0], tp.retour[0], ROSE);
+  if (t >= tp.j2[0] && fondu > 0) {
+    const e = vers(stickGeste(tp, tp.j2[0]));
     ctx.globalAlpha = fondu;
     etoile(ctx, JAUNE, e, 9);
     texte(ctx, polices.get(12, true), "−30°", VERT, [e[0] - 14, e[1] + 4], "midright");
-    if (t >= 1.44) croix(ctx, ROUGE, vers(stickGeste(1.5)), 6, 3);
+    if (t >= tp.cancel[1]) croix(ctx, ROUGE, vers(stickGeste(tp, tp.cancel[1])), 6, 3);
     ctx.globalAlpha = 1;
   }
   draw.circle(ctx, TEXTE, vers(st), 6);
 
-  // légende de l'étape
-  const [num, legende] = etapeGeste(t);
-  if (num) texte(ctx, polices.get(13, true), num, VERT, [18, 278], "midleft");
-  texte(ctx, polices.get(14), tr(legende), TEXTE, [60, 278], "midleft");
+  // les 5 temps : pastilles (l'étape en cours allumée) et légende
+  const n = etapeGeste(tp, t);
+  const pP = polices.get(12, true);
+  const libelles = ETAPES_GESTE.map(([court], i) => `${i + 1}  ${tr(court)}`);
+  const largeurs = libelles.map((l) => pP.size(l)[0] + 20);
+  const total = largeurs.reduce((a, b) => a + b, 0) + 8 * (libelles.length - 1);
+  let x = 280 - total / 2;
+  libelles.forEach((lib, i) => {
+    const r = new Rect(x, 262, largeurs[i], 24);
+    const actif = i === n, fait = n === -1 ? t >= tp.finEtapes : i < n;
+    draw.rect(ctx, actif ? VERT : FOND, r, 0, 12);
+    draw.rect(ctx, actif ? VERT : fait ? [60, 120, 80] : LIGNE, r, 1, 12);
+    texte(ctx, pP, lib, actif ? FOND : fait ? [150, 200, 165] : TEXTE_DOUX, r.center, "center");
+    x += largeurs[i] + 8;
+  });
+  let legende;
+  if (!lent) legende = tr("À vitesse réelle : tout le geste tient en une seconde et demie");
+  else if (n === -1) legende = tr("Et maintenant, à vitesse réelle…");
+  else legende = tr(ETAPES_GESTE[n][1]);
+  texte(ctx, polices.get(15), legende, TEXTE, [280, 314], "center");
   ctx.restore();
 }
 
@@ -316,8 +358,8 @@ export class EcranPresentation {
     // contenu
     const contenu = new Rect(rect.left + 40, y, rect.width - 80, yPoints - 22 - y);
     if (p.cartes === null) {
-      const hAnim = Math.min(contenu.height, Math.trunc((contenu.width * 300) / 560), 300 * 1.7);
-      const zoneAnim = new Rect(0, 0, (hAnim * 560) / 300, hAnim);
+      const hAnim = Math.min(contenu.height, Math.trunc((contenu.width * 340) / 560), 340 * 1.7);
+      const zoneAnim = new Rect(0, 0, (hAnim * 560) / 340, hAnim);
       zoneAnim.center = contenu.center;
       dessinerGeste(ctx, polices, zoneAnim, performance.now() / 1000 - this._debut);
       draw.rect(ctx, LIGNE, zoneAnim, 1, 12);
