@@ -9,6 +9,11 @@ import { trf } from "./langue.js";
 export const CONFIG_PAR_DEFAUT = `# Configuration de l'analyseur de speedflip.
 # Bouton « Valeurs par défaut » de l'écran Réglages [V] pour tout remettre à zéro.
 
+[aide]
+# Aide de première visite : présentation (3 pages) puis infobulles sur les panneaux.
+# « Ne plus afficher l'aide » met false ; Paramètres › Aide pour la réactiver.
+actif = true
+
 [manette]
 # Fréquence de lecture de la manette par la page (Hz). Le navigateur met à jour
 # l'état de la manette ~250 fois par seconde au mieux ; lire plus souvent évite d'en rater.

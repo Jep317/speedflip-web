@@ -41,6 +41,7 @@ export class Interface {
       vue_brute: () => this.commande("vue_brute"),
       importer: () => this.commande("importer"),
       historique: () => this.vueSession("historique"),
+      revoir_aide: () => this.commande("aide"),
     });
     app.barre_externe = true;
     this._brancher();
@@ -147,6 +148,11 @@ export class Interface {
     else if (cmd === "raccourcis") this.ouvrirRaccourcis();
     else if (cmd === "frequence") window.open("test-frequence.html", "_blank", "noopener");
     else if (cmd === "langue") app.ouvrirLangue();
+    else if (cmd === "aide") {
+      this.parametres.fermer();
+      app.changerOnglet("tentative");
+      app.revoirAide();
+    }
     if (cmd === "touches" || cmd === "vue_brute") this.parametres.fermer();
   }
 
@@ -201,8 +207,11 @@ export class Interface {
   maj() {
     const app = this.app;
     this._traduire();
-    const verrou = app.ecran_touches !== null || app.ecran_langue !== null;
+    const verrou = app.ecran_touches !== null || app.ecran_langue !== null || app.presentation !== null;
     this._classe(this.racine, "verrou", verrou);
+    // visite guidée : la barre est assombrie comme le canvas, sauf à l'étape qui la présente
+    this._classe(this.racine, "visite", app.visite !== null && app.visite.cible !== "barre");
+    this._classe(this.racine, "visite-barre", app.visite !== null && app.visite.cible === "barre");
 
     for (const b of $$(".onglets [data-onglet]")) this._attr(b, "aria-selected", String(b.dataset.onglet === app.onglet));
     for (const b of $$(".mode [data-mode]")) this._attr(b, "aria-checked", String((b.dataset.mode === "match") === app.mode_match));
@@ -292,6 +301,12 @@ export class Interface {
     let txt, classe = "";
     if (this.app.ecran_langue !== null) {
       txt = "Langue  ·  Language";
+      classe = "jaune";
+    } else if (this.app.presentation !== null) {
+      txt = trf("Présentation · {n} / {total}", { n: this.app.presentation.page + 1, total: this.app.presentation.nbPages });
+      classe = "jaune";
+    } else if (this.app.visite !== null) {
+      txt = tr("Visite guidée : [Échap] pour la fermer");
       classe = "jaune";
     } else if (verrou) {
       txt = tr("Touches de la manette : suis les consignes à l'écran");

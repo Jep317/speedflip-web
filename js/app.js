@@ -19,6 +19,9 @@ import { DOUBLE_SAUT, FLIP, Detecteur } from "./detection.js";
 import { CompteARebours, Ralenti, progressionObjectif } from "./entrainement.js";
 import { EcranAssignation } from "./ecran_touches.js";
 import { EcranLangue } from "./ecran_langue.js";
+import { EcranPresentation } from "./ecran_presentation.js";
+import { Visite } from "./visite.js";
+import * as aide from "./aide.js";
 import * as langue from "./langue.js";
 import { tr, trf, trn } from "./langue.js";
 import { ModeExercices } from "./exercices/mode.js";
@@ -94,7 +97,60 @@ export class Application {
     this.barre_externe = false;
     if (this.assignation === null) this.ouvrirAssignation();
     this.ecran_langue = null;          // choix de la langue (à l'ouverture, puis [L])
+    this.presentation = null;          // aide : présentation en 3 pages (avant les touches)
+    this.visite = null;                // aide : infobulles sur les panneaux de l'onglet Tentative
+    this.aide_etat = aide.charger();   // ce qui a déjà été vu
+    this._aide_active = aide.active(conf);
+    this._zones = {};                  // panneaux du dernier dessin (cibles des infobulles)
     if (demanderLangue) this.ouvrirLangue();
+  }
+
+  // --- aide de première visite ----------------------------------------------------
+  /** Remet l'aide à zéro : la présentation puis la visite se rouvrent (Paramètres › Aide, menu « ⋯ »). */
+  revoirAide() {
+    if (!aide.active(this.conf)) aide.ecrireActif(this.conf, true);
+    this._aide_active = true;
+    this.aide_etat = { ...this.aide_etat, presentation_vue: false, visite_vue: false };
+    aide.sauver(this.aide_etat);
+    this.visite = null;
+  }
+
+  /** « Ne plus afficher l'aide » : [aide] actif = false dans la configuration. */
+  desactiverAide() {
+    aide.ecrireActif(this.conf, false);
+    this._aide_active = false;
+    this.presentation = null;
+    this.visite = null;
+  }
+
+  _finirVisite() {
+    const nePlus = this.visite !== null && this.visite.ne_plus_afficher;
+    this.visite = null;
+    this._marquerVu("visite_vue");
+    if (nePlus) this.desactiverAide();
+    // les appuis faits pendant la visite ne sont pas des tentatives
+    const brut = this.source.dernier();
+    const e = brut ? tch.versEntree(brut, this.assignation, this.conf) : null;
+    this.detecteur = new Detecteur(this.conf);
+    this.detecteur._saut_precedent = Boolean(e !== null && e.saut);
+  }
+
+  _marquerVu(cle) {
+    this.aide_etat = { ...this.aide_etat, [cle]: true };
+    aide.sauver(this.aide_etat);
+  }
+
+  /** Ouvre la présentation ou la visite si l'aide est active et qu'elles n'ont pas été vues. */
+  _ouvrirAide() {
+    if (!aide.active(this.conf) || this.ecran_langue !== null) return;
+    if (this.presentation === null && !this.aide_etat.presentation_vue) {
+      this.presentation = new EcranPresentation(this.conf, this.assignation, this.source.dernier());
+      return;
+    }
+    if (this.visite === null && this.presentation === null && this.ecran_touches === null && !this.aide_etat.visite_vue
+      && this.onglet === "tentative" && this._zones.cercle) {
+      this.visite = new Visite(this.conf, this.assignation, this.source.dernier());
+    }
   }
 
   ouvrirLangue() {
@@ -103,7 +159,7 @@ export class Application {
 
   /** Un écran plein (langue ou touches) est-il ouvert ? */
   get ecran_plein() {
-    return this.ecran_langue !== null || this.ecran_touches !== null;
+    return this.ecran_langue !== null || this.presentation !== null || this.ecran_touches !== null;
   }
 
   ouvrirAssignation() {
@@ -117,6 +173,19 @@ export class Application {
       if (this.ecran_langue.termine) {
         this.ecran_langue = null;
         if (this.ecran_touches !== null) this.ecran_touches.attente_relache = true;   // l'appui qui a validé n'est pas une touche
+        this._ouvrirAide();
+      }
+      return;
+    }
+    this._ouvrirAide();
+    if (this.presentation !== null) {
+      for (const ech of nouveaux) this.presentation.traiter(ech);
+      if (this.presentation.termine) {
+        const nePlus = this.presentation.ne_plus_afficher;
+        this.presentation = null;
+        this._marquerVu("presentation_vue");
+        if (nePlus) this.desactiverAide();
+        if (this.ecran_touches !== null) this.ecran_touches.attente_relache = true;
       }
       return;
     }
@@ -133,6 +202,12 @@ export class Application {
         this.ecran_touches = null;
         if (this.assignation === null) this.assignation = { ...tch.TOUCHES_PAR_DEFAUT };
       }
+      return;
+    }
+    if (this.visite !== null) {
+      // pendant la visite, la manette sert à naviguer : rien n'est analysé
+      for (const ech of nouveaux) this.visite.traiter(ech);
+      if (this.visite.termine) this._finirVisite();
       return;
     }
 
@@ -340,8 +415,12 @@ export class Application {
   dessiner(ctx, polices, l, h) {
     draw.rect(ctx, FOND, new Rect(0, 0, l, h));
     if (this.ecran_langue !== null) this.ecran_langue.dessiner(ctx, polices, l, h, this.souris);
+    else if (this.presentation !== null) this.presentation.dessiner(ctx, polices, l, h, this.souris);
     else if (this.ecran_touches !== null) this.ecran_touches.dessiner(ctx, polices, l, h, this.souris);
-    else this._dessinerOnglet(ctx, polices, l, h);
+    else {
+      this._dessinerOnglet(ctx, polices, l, h);
+      if (this.visite !== null) this.visite.dessiner(ctx, polices, l, h, this._zones, this.souris);
+    }
     texte(ctx, polices.get(12), versionComplete(), TEXTE_DOUX, [l - 6, h - 1], "bottomright");
   }
 
@@ -366,6 +445,7 @@ export class Application {
     const vue = new Rect(gauche.left, gauche.top, gauche.width - (lJauges ? lJauges + marge : 0), hVue);
     const rJauges = new Rect(vue.right + marge, gauche.top, lJauges, hVue);
     const chrono = new Rect(gauche.left, vue.bottom + marge, gauche.width, hChrono);
+    this._zones = this.onglet === "tentative" ? { cercle: vue, jauges: lJauges ? rJauges : null, chrono, panneau: cote } : {};
     const t = maintenant();
     const trainee = [];
     const montree = this.montree();
@@ -466,6 +546,14 @@ export class Application {
   /** Nouvelle configuration appliquée sans recharger la page (fenêtre Paramètres). */
   appliquerConf(nouvelle) {
     remplacer(this.conf, nouvelle);
+    // aide réactivée dans les Paramètres : la présentation et la visite reviennent
+    const aideActive = aide.active(this.conf);
+    if (aideActive && !this._aide_active) this.revoirAide();
+    if (!aideActive) {
+      this.presentation = null;
+      this.visite = null;
+    }
+    this._aide_active = aideActive;
     const saut = this._sautTenu();
     this.detecteur = new Detecteur(this.conf);
     this.detecteur._saut_precedent = saut;
@@ -523,6 +611,7 @@ export class Application {
 
   changerOnglet(cle) {
     if (cle === this.onglet) return;
+    if (this.visite !== null) this._finirVisite();
     if (cle === "exercices" || this.onglet === "exercices") {
       this.detecteur = new Detecteur(this.conf);
       this.detecteur._saut_precedent = this._sautTenu();
@@ -539,6 +628,15 @@ export class Application {
   clic(pos) {
     if (this.ecran_langue !== null) {
       this.ecran_langue.clic(pos);
+      return;
+    }
+    if (this.presentation !== null) {
+      this.presentation.clic(pos);
+      return;
+    }
+    if (this.visite !== null) {
+      this.visite.clic(pos);
+      if (this.visite.termine) this._finirVisite();
       return;
     }
     for (const [cle, r] of Object.entries(this._onglets_rects)) {
@@ -566,8 +664,17 @@ export class Application {
       this.ecran_langue.touche(key);
       return;
     }
+    if (this.presentation !== null) {
+      this.presentation.touche(key);
+      return;
+    }
     if (this.ecran_touches !== null) {
       this.ecran_touches.touche(key);
+      return;
+    }
+    if (this.visite !== null) {
+      this.visite.touche(key);
+      if (this.visite.termine) this._finirVisite();
       return;
     }
     if (key === "l") {

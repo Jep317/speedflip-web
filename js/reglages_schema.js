@@ -19,6 +19,18 @@ export const CATEGORIES = [
     ],
   },
   {
+    id: "aide", titre: "Aide", icone: "aide",
+    intro: "Présentation au premier lancement (3 pages), puis infobulles sur les panneaux de l'onglet Tentative.",
+    groupes: [
+      {
+        titre: "Aide de première visite", champs: [
+          { s: "aide", k: "actif", type: "interrupteur", libelle: "Afficher l'aide (présentation et infobulles)", aide: "Désactivée par « Ne plus afficher l'aide ». Réactivée ici, la présentation et les infobulles reviennent." },
+          { type: "action", action: "revoir_aide", libelle: "Revoir la présentation", aide: "L'écran d'accueil avec l'animation du geste, puis la visite des panneaux. Aussi dans le menu « ⋯ ».", bouton: "Lancer maintenant" },
+        ],
+      },
+    ],
+  },
+  {
     id: "manette", titre: "Manette", icone: "manette",
     intro: "La page lit la manette en lecture seule : rien n'est envoyé au jeu.",
     groupes: [

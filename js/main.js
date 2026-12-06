@@ -91,7 +91,7 @@ async function demarrer() {
     activerAudio();
     if (ev.button !== 0) return;
     const pos = versLogique(ev);
-    if (app.ecran_touches !== null && app.ecran_langue === null) app.ecran_touches.clic(pos);
+    if (app.ecran_touches !== null && app.ecran_langue === null && app.presentation === null) app.ecran_touches.clic(pos);
     else app.clic(pos);
   });
   canvas.addEventListener("mousemove", (ev) => { app.souris = versLogique(ev); });
