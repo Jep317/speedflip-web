@@ -20,7 +20,7 @@ export const CATEGORIES = [
   },
   {
     id: "aide", titre: "Aide", icone: "aide",
-    intro: "Présentation au premier lancement (3 pages), puis infobulles sur les panneaux de l'onglet Tentative.",
+    intro: "Présentation au premier lancement (4 pages), puis infobulles à la première ouverture de chaque écran et du mode Match.",
     groupes: [
       {
         titre: "Aide de première visite", champs: [

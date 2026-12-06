@@ -9,6 +9,7 @@ import { FenetreParametres } from "./reglages.js";
 import { versionComplete } from "./version.js";
 import * as langue from "./langue.js";
 import { tr, trf, trn } from "./langue.js";
+import { ELEMENTS_BARRE } from "./visite.js";
 import { traduirePage } from "./traduction_page.js";
 
 const $ = (sel, racine = document) => racine.querySelector(sel);
@@ -210,8 +211,13 @@ export class Interface {
     const verrou = app.ecran_touches !== null || app.ecran_langue !== null || app.presentation !== null;
     this._classe(this.racine, "verrou", verrou);
     // visite guidée : la barre est assombrie comme le canvas, sauf à l'étape qui la présente
-    this._classe(this.racine, "visite", app.visite !== null && app.visite.cible !== "barre");
-    this._classe(this.racine, "visite-barre", app.visite !== null && app.visite.cible === "barre");
+    const cv = app.visite === null ? null : app.visite.cible;
+    this._classe(this.racine, "visite", cv !== null && !cv.startsWith("barre"));
+    this._classe(this.racine, "visite-barre", cv === "barre");
+    this._classe(this.racine, "visite-element", cv !== null && cv.startsWith("barre_"));
+    for (const [nom, sel] of Object.entries(ELEMENTS_BARRE)) {
+      for (const el of $$(sel)) this._classe(el, "cible-visite", cv === nom);
+    }
 
     for (const b of $$(".onglets [data-onglet]")) this._attr(b, "aria-selected", String(b.dataset.onglet === app.onglet));
     for (const b of $$(".mode [data-mode]")) this._attr(b, "aria-checked", String((b.dataset.mode === "match") === app.mode_match));

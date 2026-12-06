@@ -97,7 +97,7 @@ export class Application {
     this.barre_externe = false;
     if (this.assignation === null) this.ouvrirAssignation();
     this.ecran_langue = null;          // choix de la langue (à l'ouverture, puis [L])
-    this.presentation = null;          // aide : présentation en 3 pages (avant les touches)
+    this.presentation = null;          // aide : présentation en 4 pages (avant les touches)
     this.visite = null;                // aide : infobulles sur les panneaux de l'onglet Tentative
     this.aide_etat = aide.charger();   // ce qui a déjà été vu
     this._aide_active = aide.active(conf);
@@ -160,7 +160,11 @@ export class Application {
 
   /** Écran affiché, pour sa visite guidée : tentative, session, exercices, ou la clé d'un exercice. */
   _lieuAide() {
-    if (this.onglet === "tentative") return this.revue === null ? "tentative" : null;
+    if (this.onglet === "tentative") {
+      if (this.revue !== null) return null;
+      // la visite du mode Match vient après celle de l'onglet (et seulement en mode Match)
+      return this.mode_match && this.aide_etat.visites.tentative ? "match" : "tentative";
+    }
     if (this.onglet === "session") return this.vue_historique || this.vue_rapport ? null : "session";
     const ex = this.exercices.courant;
     if (ex === null) return "exercices";

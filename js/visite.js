@@ -12,7 +12,8 @@ import { dessinerDemo } from "./demos_exercices.js";
 
 // Une visite par écran (« lieu ») : onglet Tentative, Session (série en cours), écran de choix
 // des exercices, et chaque exercice (avec une démo animée dans la 1re bulle).
-// cible : nom de la zone fournie par l'application ("barre" = barre HTML au-dessus du canvas).
+// cible : nom de la zone fournie par l'application ("barre" = barre HTML au-dessus du canvas,
+// "barre_…" = un élément de cette barre, voir ELEMENTS_BARRE).
 // Une étape dont la zone n'existe pas sur l'écran (ex. pas de bandeau) est sautée.
 const TEXTE_AVANCE = "Mode normal : tu marques un arrêt du stick sur la diagonale avant de sauter. C'est exagéré exprès, pour forcer le bon geste et bien séparer les temps. Mode avancé : plus d'arrêt, le flip doit juste partir dans la zone verte. C'est le vrai geste du speedflip, plus réaliste. Commence en normal, passe en avancé quand tu réussis bien. Bouton Y de la manette, touche Y ou clic. Stats séparées.";
 const ETAPES_EXERCICE = [
@@ -22,12 +23,30 @@ const ETAPES_EXERCICE = [
   { cible: "compteurs", titre: "Tes compteurs", texte: "Réussites, essais et série en cours. Quelques réussites d'affilée font monter de niveau : l'exercice devient plus exigeant, jusqu'à la vitesse réelle." },
   { cible: "avance", titre: "Mode normal ou avancé ?", texte: TEXTE_AVANCE },
 ];
+// Éléments de la barre HTML visés par une étape « barre_… » (sélecteurs CSS).
+export const ELEMENTS_BARRE = {
+  barre_mode: ".segment.mode",
+  barre_fin: '.groupe[data-pour="tentative"] [data-cmd="fin_match"]',
+};
+
+/** Position horizontale (en unités du canvas) d'un élément de la barre, ou null. */
+function elementBarre(cible, l) {
+  if (typeof document === "undefined") return null;
+  const el = document.querySelector(ELEMENTS_BARRE[cible]), cv = document.getElementById("ecran");
+  if (!el || !cv || !cv.clientWidth) return null;
+  const r = el.getBoundingClientRect(), rc = cv.getBoundingClientRect();
+  if (!r.width) return null;
+  const k = l / rc.width;
+  return { gauche: (r.left - rc.left) * k, droite: (r.right - rc.left) * k };
+}
+
 export const VISITES = {
   tentative: [
     { cible: "cercle", titre: "Le cercle du stick", texte: "Ton stick gauche, en direct. Pendant un essai, la trace jaune va du 1er au 2e saut, la rose montre le cancel. L'étoile marque le départ du flip : vise les zones vertes (11 h ou 1 h)." },
     { cible: "jauges", titre: "La jauge de cancel", texte: "Elle monte pendant le flip, jusqu'à ce que tu tires le stick vers le bas. Reste dans le vert : moins de {ms} après le 2e saut. Dessous, la petite barre montre le délai entre tes deux sauts." },
     { cible: "panneau", titre: "Score et conseil", texte: "Après chaque tentative : une note sur 100, le résultat probable et une phrase avec le défaut qui coûte le plus de points. Corrige celui-là d'abord." },
     { cible: "chrono", titre: "La chronologie", texte: "Le temps de la tentative, de gauche à droite (0 = 1er saut). Barres : saut, boost, air roll. Courbes : position du stick. Les repères montrent le 2e saut et le cancel." },
+    { cible: "barre_mode", titre: "Entraînement ou match", texte: "Entraînement : chaque 2e saut est analysé, avec ou sans le jeu. Match : lance une partie normale dans Rocket League, l'outil ouvert sur ton 2e écran. Il analyse tous les speedflips de ton match et ignore les sauts ordinaires. Clic ou touche M." },
     { cible: "barre", titre: "Les boutons du haut", texte: "Ralenti pour revoir un essai, 3-2-1-GO pour les kickoffs. Onglet Session : tes statistiques. Onglet Exercices : 4 jeux pour corriger un défaut. La roue dentée ouvre les Paramètres, où tu peux réactiver cette aide." },
   ],
   session: [
@@ -37,6 +56,12 @@ export const VISITES = {
     { cible: "pre_orientation", titre: "Pré-orientation", texte: "Si tu pousses le stick du côté opposé avant le flip (pour rester droit), ce tableau compare tes flips avec et sans." },
     { cible: "graphes", titre: "L'évolution", texte: "Score, angle et cancel au fil des essais. La bande verte est la zone visée." },
     { cible: "barre", titre: "Historique et rapport de match", texte: "Historique : toutes tes sessions enregistrées, à comparer et à rouvrir. Rapport de match : passe en mode Match, joue, puis « Fin de match »." },
+  ],
+  // visite montrée la 1re fois que le mode Match est actif dans l'onglet Tentative
+  match: [
+    { cible: "barre_mode", titre: "Mode Match : analyse tes vrais matchs", texte: "Joue une partie normale (en ligne, privée ou contre des bots), l'outil ouvert sur ton 2e écran. Il analyse chaque speedflip du match, kickoffs compris, et ignore les sauts ordinaires (aériens, dodges). Il lit seulement ta manette : aucun risque avec l'anti-cheat." },
+    { cible: "panneau", titre: "Pendant le match", texte: "Chaque speedflip s'affiche ici avec sa note et son conseil. Un coup d'œil entre deux actions suffit : tu pourras tout revoir après le match." },
+    { cible: "barre_fin", titre: "À la fin du match", texte: "Le jeu ne transmet rien à l'outil : quand le match est fini, clique « Fin de match » (ou touche F). Le rapport montre tes kickoffs, tes speedflips réussis, le défaut à travailler en priorité et la comparaison avec tes 5 derniers matchs. Il reste dans Session › Rapport de match." },
   ],
   exercices: [
     { cible: "cartes", titre: "4 exercices", texte: "Chacun travaille un défaut précis du speedflip, avec des niveaux. Ouvre-en un : clic, touches 1 à 4, ou stick + A. Chaque exercice commence par une petite démo." },
@@ -54,7 +79,7 @@ export class Visite {
   constructor(conf, assignation = null, repos = null, lieu = "tentative", zones = null) {
     this.conf = conf;
     this.lieu = lieu;
-    this.etapes = VISITES[lieu].filter((e) => e.cible === "barre" || zones === null || zones[e.cible]);
+    this.etapes = VISITES[lieu].filter((e) => e.cible.startsWith("barre") || zones === null || zones[e.cible]);
     this._debut = performance.now() / 1000;
     this.etape = 0;
     this.termine = false;
@@ -104,7 +129,8 @@ export class Visite {
   /** `zones` : Rect de chaque panneau (cercle, jauges, panneau, chrono), mesurés au dernier dessin. */
   dessiner(ctx, polices, l, h, zones, souris = [-1, -1]) {
     const et = this.etapes[this.etape];
-    let cible = et.cible === "barre" ? null : zones[et.cible] || null;
+    const dansBarre = et.cible.startsWith("barre");
+    let cible = dansBarre ? null : zones[et.cible] || null;
     // projecteur : tout assombri sauf la cible
     ctx.save();
     ctx.beginPath();
@@ -127,7 +153,13 @@ export class Visite {
     const hb = pad + pTag.get_linesize() + 6 + pTitre.get_linesize() + 8 + hDemo
       + nbLignes(corps, pTxt, lb - 2 * pad) * pTxt.get_linesize() + 14 + 1 + 12 + pB.get_linesize() + 12 + 8 + pAide.get_linesize() + pad - 6;
     let bx, by, fleche = null;
-    if (cible === null) {
+    const elt = et.cible.startsWith("barre_") ? elementBarre(et.cible, l) : null;
+    if (elt !== null) {
+      const cx = (elt.gauche + elt.droite) / 2;
+      bx = Math.max(8, Math.min(l - lb - 8, Math.floor(cx - lb / 2)));
+      by = 24;
+      fleche = ["haut", Math.max(bx + 24, Math.min(bx + lb - 24, cx))];
+    } else if (cible === null) {
       bx = Math.floor(l / 2 - lb / 2);
       by = 24;
       fleche = ["haut", bx + lb / 2];

@@ -1,7 +1,8 @@
-// Présentation de première visite : écran plein en 3 pages, avant l'assignation des touches.
+// Présentation de première visite : écran plein en 4 pages, avant l'assignation des touches.
 // 1. Le speedflip en 5 temps (animation : la manette vue de dessus + le cercle de l'analyseur).
 // 2. Comment ça marche (manette, lecture seule, tentatives).
-// 3. Lire le résultat (score et conseil, cercle et jauge, Session et Exercices).
+// 3. Entraînement ou match (les deux usages, et le rapport de fin de match).
+// 4. Lire le résultat (score et conseil, cercle et jauge, Session et Exercices).
 //
 // Navigation : ←/→ ou stick gauche (un coup franc), [Entrée] / [Espace] ou A (ou la touche
 // Saut) = page suivante, [Échap] = passer. À la souris : boutons et case « Ne plus afficher
@@ -260,6 +261,13 @@ const PAGES = [
       ["1 · MANETTE", VERT, "Branche-la, appuie sur un bouton", "Le navigateur ne voit la manette qu'après un appui. Ensuite tu choisis tes touches Saut, Boost, Air roll."],
       ["2 · SANS RISQUE", BLEU, "Lecture seule", "Comme un testeur de manette : rien n'est envoyé au jeu, aucun risque avec l'anti-cheat. Le jeu peut même être fermé."],
       ["3 · ESSAIE", JAUNE, "Fais des speedflips", "Chaque 1er saut suivi d'un 2e saut est une tentative. Même ratée, elle est analysée."],
+    ],
+  },
+  {
+    titre: "Entraînement ou match", sous: "Deux façons de t'en servir. Tu choisis en haut : Entraînement | Match (touche M).", cartes: [
+      ["ENTRAÎNEMENT", VERT, "Répète le geste", "Avec ou sans le jeu : chaque 2e saut est analysé. 3-2-1-GO simule un kickoff, et les Exercices corrigent un défaut précis."],
+      ["MATCH", JAUNE, "Analyse tes vrais matchs", "Lance une partie normale, l'outil ouvert sur ton 2e écran. Il analyse tous les speedflips du match, kickoffs compris, et ignore les sauts ordinaires (aériens, dodges)."],
+      ["RAPPORT", BLEU, "À la fin du match", "Clique « Fin de match » (ou F) : tes kickoffs, tes speedflips réussis, le défaut à travailler en priorité, et la comparaison avec tes derniers matchs."],
     ],
   },
   {

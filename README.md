@@ -15,11 +15,13 @@ Analyseur de speedflip Rocket League, dans le navigateur. Version web de l'appli
 - Les sessions de l'appli Windows (`%APPDATA%\SpeedflipAnalyzer\sessions\*.jsonl`) peuvent être
   importées : glisse les fichiers sur la page.
 
-**Aide de première visite** (v1.4.1-web) : après le choix de la langue, une présentation en
-3 pages (animation du geste : la manette vue de dessus et le cercle de l'analyseur), puis une
-visite guidée à la première ouverture de chaque écran : Tentative, Session, choix des exercices
-et chaque exercice (une infobulle par panneau, le reste assombri ; la 1re étape d'un exercice
-montre une démo animée, `js/demos_exercices.js`, et l'étape « Mode avancé » explique son intérêt). Navigation à
+**Aide de première visite** (v1.4.2-web) : après le choix de la langue, une présentation en
+4 pages (animation du geste : la manette vue de dessus et le cercle de l'analyseur ;
+entraînement ou match), puis une visite guidée à la première ouverture de chaque écran :
+Tentative, mode Match (jouer un vrai match, puis « Fin de match »), Session, choix des
+exercices et chaque exercice (une infobulle par panneau, le reste assombri ; la 1re étape d'un
+exercice montre une démo animée, `js/demos_exercices.js`, et l'étape « Mode avancé » explique
+son intérêt). Navigation à
 la souris, au clavier ou à la manette (stick + A). « Ne plus afficher l'aide » coupe tout
 (`[aide] actif = false`) ; **Paramètres › Aide** ou menu « ⋯ › Aide et présentation » pour la
 revoir. Code : `js/aide.js`, `js/ecran_presentation.js`, `js/visite.js` (ce qui a été vu reste
