@@ -925,5 +925,6 @@ export default {
  "Afficher / masquer la chronologie": "Show / hide the timeline",
  "À corriger d'abord : {nom}": "Fix this first: {nom}",
  "Détails · tentative n° {n}": "Details · attempt #{n}",
- "Fermer ✕": "Close ✕"
+ "Fermer ✕": "Close ✕",
+ "Cancel anticipé": "Early cancel"
 };

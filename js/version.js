@@ -13,7 +13,10 @@
 
 // 1.5.2 = jauges toujours dans le même ordre, du critère le plus important au moins important.
 
-export const VERSION = "1.5.2-web";
+// 1.5.3 = jauge « avance » cachée quand elle est bonne (elle reste dans les détails) ; quand le
+// stick est baissé avant le 2e appui, elle apparaît sous le nom « Cancel anticipé ».
+
+export const VERSION = "1.5.3-web";
 
 export function versionComplete() {
   return `v${VERSION}`;

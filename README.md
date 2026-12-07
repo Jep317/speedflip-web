@@ -48,8 +48,10 @@ une **fenêtre** par-dessus le panneau (Fermer ou [Échap]). Le **mouvement du s
 n'est plus pénalisé** (`[score] part_vitesse = 0`, formule de score 4) : seul le cancel anticipé
 compte dans la jauge « Stick au 2e saut », la vitesse reste dans les détails.
 v1.5.2-web : les jauges restent **toujours dans le même ordre**, du critère qui pèse le plus
-dans le score au moins important (`[score] poids_*` : angle, cancel, délai, stick au 2e saut,
+dans le score au moins important (`[score] poids_*` : angle, cancel, délai, cancel anticipé,
 boost, air roll) ; « À corriger d'abord » dit toujours lequel coûte le plus.
+v1.5.3-web : la jauge du cancel anticipé (stick baissé avant le 2e appui) n'apparaît que quand
+elle coûte des points, sous le nom « Cancel anticipé » ; sinon la mesure reste dans les détails.
 
 Tout se fait à la souris : onglets et mode Entraînement / Match en haut, boutons de l'onglet
 juste en dessous (revoir, ralenti, 3-2-1-GO, fantôme, objectif, fin de match…), fenêtre

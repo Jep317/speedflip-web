@@ -142,7 +142,7 @@ function dessinerTentative(ctx, rect, x, y, t, analyse, polices, pTitre, p, conf
 // ---------------------------------------------------------------------------
 // Jauges des critères : réussite 0..100 %, verte quand c'est bon, et la correction en quelques mots.
 
-const NOMS_COURTS = { angle: "Angle", cancel: "Cancel", delai: "Délai sauts", avance: "Stick au 2e saut", boost: "Boost", air_roll: "Air roll" };
+const NOMS_COURTS = { angle: "Angle", cancel: "Cancel", delai: "Délai sauts", avance: "Cancel anticipé", boost: "Boost", air_roll: "Air roll" };
 const OK_COURT = {
   angle: "Dans la zone", cancel: "Rapide et franc", delai: "Bon rythme",
   avance: "Cancel après l'appui", boost: "Tenu tout le flip", air_roll: "Au bon moment",
@@ -204,7 +204,8 @@ function barre(ctx, rect, sous, coul) {
  * [score] poids_*), puis l'ordre de CRITERES à poids égal. */
 function ordreFixe(analyse, conf) {
   const poids = (d) => Number(conf.score["poids_" + d.cle] ?? 0);
-  return analyse.detail.filter((d) => !d.cle.startsWith("avert"))
+  // « avance » (cancel anticipé) : seulement quand il coûte des points ; sinon dans les détails.
+  return analyse.detail.filter((d) => !d.cle.startsWith("avert") && (d.cle !== "avance" || !estBon(d)))
     .sort((a, b) => poids(b) - poids(a) || CRITERES.indexOf(a.cle) - CRITERES.indexOf(b.cle));
 }
 
