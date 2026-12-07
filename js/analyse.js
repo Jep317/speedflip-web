@@ -42,7 +42,8 @@ class Perte {
   }
 }
 
-export const FORMULE_SCORE = 3;
+// 4 (07/12/2026) : part_vitesse = 0, le mouvement du stick au 2e appui ne coûte plus de points.
+export const FORMULE_SCORE = 4;
 export const CRITERES = ["angle", "cancel", "delai", "avance", "boost", "air_roll"];
 
 /** Courbe par morceaux [[x, %], ...], plate aux extrémités. Renvoie 0..1. */
@@ -361,7 +362,7 @@ export function analyser(t, conf) {
     else if (vit <= an.vitesse_mouvement_min) [etat, niv] = [tr("bouge un peu"), MOYEN];
     else [etat, niv] = [tr("en mouvement"), MAUVAIS];
     if (niv !== BON && Math.abs(vy) >= 0.5 * vit) etat += vy < 0 ? " ↓" : " ↑";
-    m.push(new Mesure("vitesse", tr("Stick au 2e appui"), `${etat} · ${fx(vit, 1)}/s`, niv));
+    m.push(new Mesure("vitesse", tr("Stick au 2e appui"), `${etat} · ${fx(vit, 1)}/s`, sc.part_vitesse > 0 ? niv : INFO));
     nivVit = niv;
   }
   if (t.type === FLIP) {
@@ -373,8 +374,10 @@ export function analyser(t, conf) {
       : trf("Stick en mouvement au 2e appui ({v}/s) : pose le stick en diagonale, puis appuie sur Saut", { v: fx(vit, 1) });
     const court = nivAv !== BON ? tr("Baissé trop tôt : attends la diagonale pour sauter")
       : tr("En mouvement : pose le stick, puis saute");
+    // part_vitesse = 0 : la vitesse du stick n'entre ni dans le sous-score ni dans le niveau.
+    const nivCrit = part > 0 ? pire(nivAv, nivVit === BON ? BON : MOYEN) : nivAv;
     crit.avance = new Critere("avance", tr("Avance du cancel / stick au 2e appui"), (1 - part) * sAv + part * sVit,
-      pire(nivAv, nivVit === BON ? BON : MOYEN), conseil, court);
+      nivCrit, conseil, court);
   }
 
   // --- Boost ---

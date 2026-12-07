@@ -906,12 +906,11 @@ export default {
  "Absent : tiens Air roll dès le cancel": "Missing: hold Air roll from the cancel",
  "Trop tard ou trop court : tiens-le dès le cancel": "Too late or too short: hold it from the cancel",
  "Double saut : pousse le stick plus loin": "Double jump: push the stick further",
- "Masquer les détails ▴": "Hide details ▴",
  "Afficher les détails ▾": "Show details ▾",
  "Dans la zone": "In the zone",
  "Rapide et franc": "Fast and clean",
  "Bon rythme": "Good rhythm",
- "Stick posé, cancel après l'appui": "Stick set, cancel after the press",
+ "Cancel après l'appui": "Cancel after the press",
  "Tenu tout le flip": "Held the whole flip",
  "Au bon moment": "At the right time",
  "Pré-orientation trop basse : garde le stick plus à l'horizontale": "Pre-orientation too low: keep the stick more horizontal",
@@ -921,10 +920,10 @@ export default {
  "Aussi avec la petite icône en haut à droite du panneau.": "Also with the small icon at the top right of the panel.",
  "Liste (une jauge par ligne)": "List (one gauge per row)",
  "Tuiles (cadrans en grille)": "Tiles (dials in a grid)",
- "Mesures détaillées": "Detailed measurements",
- "Toutes les mesures sous les jauges. Aussi avec « Afficher les détails » dans le panneau.": "All measurements below the gauges. Also with “Show details” in the panel.",
  "Sous le cercle. Masquée, le cercle prend toute la hauteur. Aussi : bouton Chronologie, touche J.": "Below the circle. When hidden, the circle takes the full height. Also: Timeline button, J key.",
  "Afficher ou masquer la chronologie (J)": "Show or hide the timeline (J)",
  "Afficher / masquer la chronologie": "Show / hide the timeline",
- "À corriger d'abord : {nom}": "Fix this first: {nom}"
+ "À corriger d'abord : {nom}": "Fix this first: {nom}",
+ "Détails · tentative n° {n}": "Details · attempt #{n}",
+ "Fermer ✕": "Close ✕"
 };

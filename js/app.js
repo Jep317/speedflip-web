@@ -88,6 +88,8 @@ export class Application {
     this._retour_prec = false;
     this.debut_serie = 0;
     this.fantome_actif = Boolean(conf.affichage.fantome);
+    this.details_ouverts = false;      // fenêtre des mesures détaillées du panneau
+    this._details_de = null;
     this._onglets_rects = {};
     this._bilan_cle = null;
     this._bilan = new ses.Bilan();
@@ -335,6 +337,22 @@ export class Application {
     return this.serie().filter((t) => t !== this.affichee).slice(-n);
   }
 
+  /** Montre une tentative de la série (ou de la revue en cours), comme avec ←/→. */
+  montrer(t) {
+    if (this.revue === null || !this.revue.tentatives.includes(t)) {
+      const liste = this.serie();
+      if (!liste.includes(t)) return;
+      this.revue = { titre: "Série en cours", tentatives: liste, index: liste.indexOf(t) };
+    } else this.revue.index = this.revue.tentatives.indexOf(t);
+    this.ralenti = null;
+  }
+
+  /** Pastilles du panneau : tentatives analysées de la revue en cours, sinon de la série. */
+  _pastilles() {
+    const src = this.revue !== null ? this.revue.tentatives : this.serie();
+    return src.filter((t) => (t.type === FLIP || t.type === DOUBLE_SAUT) && t.analyse !== null);
+  }
+
   parcourir(pas) {
     if (this.revue === null) {
       const liste = this.serie();
@@ -505,6 +523,11 @@ export class Application {
       this._dessinerCompte(ctx, vue, polices, t);
     }
     const tPanneau = this.dernierePourPanneau();
+    panneau.etat.pastilles = this.onglet === "exercices" ? [] : this._pastilles();
+    panneau.etat.choisie = tPanneau;
+    if (tPanneau !== this._details_de) this.details_ouverts = false;   // la fenêtre se ferme quand la tentative change
+    this._details_de = tPanneau;
+    panneau.etat.details = this.details_ouverts;
     panneau.dessiner(ctx, cote, this.source.info, polices, this.conf, this.dernier, tPanneau, this.analyseDe(tPanneau),
       this.historique.slice(this.debut_serie), this.vue_brute, this.source.dernier(), this.plein_ecran, this.intervalle_ms,
       this.mode_match, this.assignation, this.onglet === "exercices" ? vueExercices.resumePanneau(this.exercices) : null);
@@ -676,9 +699,10 @@ export class Application {
         return;
       }
     }
-    for (const [r, action] of panneau.clics) {
+    for (const [r, action, donnee] of panneau.clics) {
       if (!r.collidepoint(pos)) continue;
-      if (action === "details") this.reglerAffichage("details_tentative", !this.conf.affichage.details_tentative);
+      if (action === "details") this.details_ouverts = !this.details_ouverts;
+      else if (action === "pastille") this.montrer(donnee);
       else if (action.startsWith("style:")) this.reglerAffichage("panneau_tentative", action.slice(6));
       return;
     }
@@ -716,6 +740,10 @@ export class Application {
     }
     if (key === "l") {
       this.ouvrirLangue();
+      return;
+    }
+    if (key === "escape" && this.details_ouverts) {
+      this.details_ouverts = false;
       return;
     }
     if (key === " ") {

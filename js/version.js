@@ -7,8 +7,11 @@
 // 1.5.0 = panneau de la tentative clarifié : une jauge de réussite par critère (verte quand
 // c'est bon) avec sa correction en quelques mots, présentation Liste ou Tuiles, mesures
 // détaillées repliées ; chronologie masquable (bouton, touche J).
+// 1.5.1 = barres vertes aussi pour les critères réussis, pastilles des dernières tentatives
+// (clic = revoir), détails dans une fenêtre par-dessus le panneau ; le mouvement du stick au
+// 2e appui ne coûte plus de points ([score] part_vitesse = 0, FORMULE_SCORE 4).
 
-export const VERSION = "1.5.0-web";
+export const VERSION = "1.5.1-web";
 
 export function versionComplete() {
   return `v${VERSION}`;

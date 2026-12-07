@@ -136,7 +136,9 @@ courbe_avance = [[-60, 0], [-30, 40], [-8, 100]]
 # Vitesse du stick au 2e appui (unités/s, voir [analyse] vitesse_*).
 courbe_vitesse = [[2.5, 100], [6, 50], [12, 0]]
 # Part du stick au 2e appui dans le critère « avance » (le reste = l'avance du cancel).
-part_vitesse = 0.33
+# 0 (depuis le 07/12/2026, demandé par Jérémie) : un stick encore en mouvement au 2e appui
+# n'est plus pénalisé, la vitesse reste affichée à titre d'info. Seul le cancel anticipé compte.
+part_vitesse = 0
 # Cancel juste au seuil de validation : le sous-score du temps est multiplié par ce plancher
 # (100 % à [analyse] cancel_profondeur_min).
 cancel_profondeur_plancher = 0.6
@@ -249,8 +251,6 @@ trace_hors_phases = "pointille"
 # Panneau de la tentative : "liste" (une jauge par critère avec sa correction, les
 # critères réussis repliés en une ligne) ou "tuiles" (cadrans ronds en grille).
 panneau_tentative = "liste"
-# Mesures détaillées sous les jauges (bouton « Afficher les détails »).
-details_tentative = false
 # Chronologie sous le cercle (bouton Chronologie, touche J). Masquée, le cercle prend la place.
 chronologie = true
 

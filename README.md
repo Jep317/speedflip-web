@@ -37,9 +37,16 @@ au vert quand c'est bon, avec la correction en quelques mots ; le critère qui c
 en haut (« À corriger d'abord »). Deux présentations : **Liste** (par défaut, les critères réussis
 repliés en une ligne) ou **Tuiles** (cadrans en grille) : petite icône en haut à droite du
 panneau, ou Paramètres › Affichage (`[affichage] panneau_tentative`). Les mesures détaillées sont
-derrière « Afficher les détails » (`details_tentative`). La **chronologie** se masque avec le
+derrière « Afficher les détails ». La **chronologie** se masque avec le
 bouton Chronologie ou la touche **[J]** (`chronologie`, affichée par défaut) : le cercle prend
 alors toute la hauteur. Corrections courtes : champ `court` des critères dans `js/analyse.js`.
+
+v1.5.1-web : les critères réussis gardent une barre verte (plus fine, sans phrase) ; les
+dernières tentatives de la série s'affichent en **pastilles de couleur** sous le titre du panneau
+(clic = revoir celle-là, comme ←/→) à la place de la liste du bas ; « Afficher les détails » ouvre
+une **fenêtre** par-dessus le panneau (Fermer ou [Échap]). Le **mouvement du stick au 2e appui
+n'est plus pénalisé** (`[score] part_vitesse = 0`, formule de score 4) : seul le cancel anticipé
+compte dans la jauge « Stick au 2e saut », la vitesse reste dans les détails.
 
 Tout se fait à la souris : onglets et mode Entraînement / Match en haut, boutons de l'onglet
 juste en dessous (revoir, ralenti, 3-2-1-GO, fantôme, objectif, fin de match…), fenêtre
