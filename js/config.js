@@ -202,6 +202,12 @@ cancel_tente_maintien_ms = 30
 # dans les cancel_tente_max_ms. Sinon c'est un double saut de jeu (aérien…) : ignoré.
 double_saut_amplitude_min = 0.25
 double_saut_cancel_y = 0.5
+# Essais écartés (boost pas tenu, 2e saut tardif…) : signalés avec leur raison seulement après
+# ecartes_avant_message essais d'affilée pour la même raison, chacun moins de ecartes_ecart_max_ms
+# après le précédent (entraînement sans le jeu avec le mode match resté actif). En vrai match, ces
+# sauts sont isolés : rien n'est dit. 0 = jamais signalé.
+ecartes_avant_message = 3
+ecartes_ecart_max_ms = 5000
 
 [resultat]
 # Résultat probable dans le jeu, déduit du temps de cancel (ESTIMATIONS, à affiner) :

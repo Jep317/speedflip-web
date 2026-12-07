@@ -14,7 +14,7 @@ import * as vueStick from "./vue_stick.js";
 import * as ses from "./session.js";
 import * as tch from "./touches.js";
 import * as vueExercices from "./exercices/vue.js";
-import { analyser, classer, estCandidat } from "./analyse.js";
+import { analyser, classer, estCandidat, suivreEcartees } from "./analyse.js";
 import { DOUBLE_SAUT, FLIP, Detecteur } from "./detection.js";
 import { CompteARebours, Ralenti, progressionObjectif } from "./entrainement.js";
 import { EcranAssignation } from "./ecran_touches.js";
@@ -77,6 +77,8 @@ export class Application {
     this._lignes_historique = [];
     this.export_demande = false;
     this.message = null;
+    this.ecartee = null;                // en match : raison du dernier essai écarté (texte)
+    this._suite_ecartees = [0, null, null];   // essais écartés d'affilée (nombre, t1 du dernier, raison)
     this.compte = new CompteARebours(conf);
     this.ralenti = null;
     this.objectif_actif = conf.entrainement.objectif_serie > 0;
@@ -277,6 +279,10 @@ export class Application {
       if ((tt.type === FLIP || tt.type === DOUBLE_SAUT) && this._compte(tt)) {
         this.revue = null;
         this.ralenti = null;
+        this.ecartee = null;
+        this._suite_ecartees = [0, null, null];
+      } else if (this.mode_match) {
+        this._signalerEcartee(tt);
       }
     }
     this.historique.push(...terminees);
@@ -297,6 +303,15 @@ export class Application {
         this.affichee = this.derniere_comptee;
       }
     }
+  }
+
+  /** Mode match : essais de speedflip écartés d'affilée signalés avec leur raison (sinon l'écran reste muet). */
+  _signalerEcartee(t) {
+    let raison;
+    [this._suite_ecartees, raison] = suivreEcartees(this._suite_ecartees, t, this.conf);
+    if (raison === null) return;
+    this.ecartee = raison;
+    this.dire(trf("Essai écarté (mode Match) : {raison}. Sans le jeu, passe en Entraînement [M].", { raison }), 6.0);
   }
 
   _compte(t, enCours = false) {
@@ -528,6 +543,8 @@ export class Application {
     if (tPanneau !== this._details_de) this.details_ouverts = false;   // la fenêtre se ferme quand la tentative change
     this._details_de = tPanneau;
     panneau.etat.details = this.details_ouverts;
+    panneau.etat.match = this.mode_match;
+    panneau.etat.ecartee = this.ecartee;
     panneau.dessiner(ctx, cote, this.source.info, polices, this.conf, this.dernier, tPanneau, this.analyseDe(tPanneau),
       this.historique.slice(this.debut_serie), this.vue_brute, this.source.dernier(), this.plein_ecran, this.intervalle_ms,
       this.mode_match, this.assignation, this.onglet === "exercices" ? vueExercices.resumePanneau(this.exercices) : null);
@@ -797,6 +814,8 @@ export class Application {
     else if (key === "m") {
       this.mode_match = !this.mode_match;
       sauverEtat(this.mode_match);
+      this.ecartee = null;
+      this._suite_ecartees = [0, null, null];
       if (this.mode_match) this.debut_match = this.historique.length;
       if (this.mode_match && this.affichee !== null && !this.affichee.candidat) {
         this.affichee = this.derniere_comptee !== null && this.derniere_comptee.candidat ? this.derniere_comptee : null;

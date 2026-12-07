@@ -21,7 +21,10 @@
 // 1.5.5 = écran de choix de la langue proposé seulement à la 1re visite (comme l'aide et les
 // touches) ; ensuite [L], menu « ⋯ › Langue » ou Paramètres › Langue.
 
-export const VERSION = "1.5.5-web";
+// 1.5.6 = mode Match : les essais écartés (boost pas tenu…) sont signalés avec leur raison
+// après 3 d'affilée, et le panneau vide le rappelle (« Pour t'entraîner sans le jeu… »).
+
+export const VERSION = "1.5.6-web";
 
 export function versionComplete() {
   return `v${VERSION}`;

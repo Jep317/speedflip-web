@@ -544,6 +544,44 @@ export function estCandidat(t, conf, enCours = false) {
   return ressembleSpeedflip(t, conf);
 }
 
+/**
+ * Pourquoi un essai de speedflip est écarté en mode match (texte à montrer), ou null.
+ * Seulement pour un vrai essai (2e saut + essai de cancel) qui ne compte pas : un saut de jeu
+ * ordinaire reste ignoré sans rien dire. Cas typique : mode match resté actif, entraînement
+ * sans le jeu et sans boost.
+ */
+export function raisonEcartee(t, conf) {
+  if (t.t2 === null || !(t.type === FLIP || t.type === DOUBLE_SAUT) || t.candidat || !cancelTente(t, conf)) return null;
+  const mt = conf.match;
+  const debut = entreeA(t, t.t1);
+  if (mt.boost_requis && !(debut && debut.boost)) return tr("boost pas tenu au 1er saut");
+  const delai = (t.t2 - t.t1) * 1000;
+  if (delai > mt.delai_max_speedflip_ms) {
+    return trf("2e saut trop tardif ({ms} ms > {max} ms)", { ms: Math.round(delai), max: mt.delai_max_speedflip_ms });
+  }
+  if (t.type === DOUBLE_SAUT) return tr("double saut avec le stick pas vers l'avant");
+  return tr("flip pas vers l'avant");
+}
+
+/**
+ * Mode match : faut-il signaler les essais écartés ? `suite` = [nombre, t1 du dernier, raison].
+ * En vrai match, des flips de jeu sans boost ressemblent parfois à un essai, mais isolés : on ne
+ * parle qu'après `[match] ecartes_avant_message` essais écartés d'affilée pour la même raison,
+ * chacun moins de `ecartes_ecart_max_ms` après le précédent, sans autre saut entre eux.
+ * Renvoie [nouvelle suite, raison à dire ou null].
+ */
+export function suivreEcartees(suite, t, conf) {
+  const mt = conf.match;
+  const nMin = mt.ecartes_avant_message ?? 3;
+  if (nMin <= 0) return [[0, null, null], null];
+  const raison = raisonEcartee(t, conf);
+  if (raison === null) return [[0, null, null], null];
+  let [n, dernier, avant] = suite;
+  if (dernier === null || avant !== raison || (t.t1 - dernier) * 1000 > (mt.ecartes_ecart_max_ms ?? 5000)) n = 0;
+  n += 1;
+  return [[n, t.t1, raison], n >= nMin ? raison : null];
+}
+
 export function estKickoffProbable(t, conf) {
   const debut = entreeA(t, t.t1);
   if (!(debut && debut.boost && debut.accel)) return false;

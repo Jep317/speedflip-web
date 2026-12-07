@@ -944,5 +944,12 @@ export default {
  "Réaction au GO (info, avec 3-2-1-GO)": "Reaction at GO (info, with 3-2-1-GO)",
  "Accélérateur au départ (info)": "Throttle at the start (info)",
  "Stick au 2e appui (info)": "Stick at 2nd press (info)",
- "Côté du cancel (info)": "Cancel side (info)"
+ "Côté du cancel (info)": "Cancel side (info)",
+ "boost pas tenu au 1er saut": "boost not held at the 1st jump",
+ "2e saut trop tardif ({ms} ms > {max} ms)": "2nd jump too late ({ms} ms > {max} ms)",
+ "double saut avec le stick pas vers l'avant": "double jump with the stick not forward",
+ "flip pas vers l'avant": "flip not forward",
+ "Essai écarté (mode Match) : {raison}. Sans le jeu, passe en Entraînement [M].": "Attempt ignored (Match mode): {raison}. Without the game, switch to Training [M].",
+ "Mode Match : seuls les essais de speedflip comptent (boost tenu au 1er saut, 2e saut rapide vers l'avant, cancel). Pour t'entraîner sans le jeu, clique sur Entraînement (ou [M]).": "Match mode: only speedflip attempts count (boost held at the 1st jump, quick forward 2nd jump, cancel). To practice without the game, click Training (or [M]).",
+ "Dernier essai écarté : {raison}.": "Last ignored attempt: {raison}."
 };

@@ -16,7 +16,7 @@ export const clics = [];
 
 /** Fourni par l'application avant chaque dessin : pastilles des dernières tentatives (la
  * montrée est entourée) et fenêtre des détails ouverte ou non. */
-export const etat = { pastilles: [], choisie: null, details: false };
+export const etat = { pastilles: [], choisie: null, details: false, match: false, ecartee: null };
 
 /** pied : lignes de raccourcis en bas du panneau (false quand la barre HTML les remplace). */
 export const options = { pied: true };
@@ -95,7 +95,17 @@ function dessinerTentative(ctx, rect, x, y, t, analyse, polices, pTitre, p, conf
   if (t === null) {
     texte(ctx, pTitre, tr("Dernière tentative"), TEXTE, [x, y]);
     y += pTitre.get_linesize();
-    return texteMultiligne(ctx, p, tr("Fais un 1er saut puis un 2e saut avec le stick en diagonale."), TEXTE_DOUX, [x, y], largeur) + 10;
+    y = texteMultiligne(ctx, p, tr("Fais un 1er saut puis un 2e saut avec le stick en diagonale."), TEXTE_DOUX, [x, y], largeur) + 10;
+    if (etat.match) {
+      // en match, rien ne s'affiche tant qu'aucun speedflip (avec boost) ne compte : le dire
+      y = texteMultiligne(ctx, p, tr("Mode Match : seuls les essais de speedflip comptent (boost tenu au "
+        + "1er saut, 2e saut rapide vers l'avant, cancel). Pour t'entraîner sans le jeu, clique sur "
+        + "Entraînement (ou [M])."), JAUNE, [x, y], largeur) + 6;
+      if (etat.ecartee) {
+        y = texteMultiligne(ctx, p, trf("Dernier essai écarté : {raison}.", { raison: etat.ecartee }), ORANGE, [x, y], largeur) + 10;
+      }
+    }
+    return y;
   }
 
   let r = texte(ctx, pTitre, trf("Tentative n° {n}", { n: t.numero }), TEXTE, [x, y]);
