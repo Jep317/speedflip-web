@@ -110,7 +110,7 @@ function dessinerTentative(ctx, rect, x, y, t, analyse, polices, pTitre, p, conf
 
   let r = texte(ctx, pTitre, trf("Tentative n° {n}", { n: t.numero }), TEXTE, [x, y]);
   if (t.kickoff) pastille(ctx, p, tr("kickoff"), true, JAUNE, [r.right + 10, r.top + 3]);
-  if (analyse !== null) choixPresentation(ctx, rect.right - 18, y + 2, Math.max(20, pTitre.get_linesize() - 6), conf.affichage.panneau_tentative === "tuiles" ? "tuiles" : "liste");
+  if (analyse !== null) choixPresentation(ctx, rect.right - 18, y + 2, Math.max(20, pTitre.get_linesize() - 6), conf.affichage.panneau_tentative === "liste" ? "liste" : "tuiles");
   y += pTitre.get_linesize() + 2;
   y = dessinerPastilles(ctx, polices.get(Math.max(12, Math.floor(rect.height / 50)), true), x, y, largeur);
 
@@ -135,7 +135,7 @@ function dessinerTentative(ctx, rect, x, y, t, analyse, polices, pTitre, p, conf
     pastille(ctx, p, tr(analyse.resultat), true, COULEUR_NIVEAU[analyse.niveau_resultat], [r.right + 8, y]);
     y += ls + 14;
   }
-  y = (conf.affichage.panneau_tentative === "tuiles" ? dessinerTuiles : dessinerListe)(ctx, analyse, t, polices, p, x, y, largeur, rect.bottom - 24 - polices.get(Math.max(12, Math.floor(rect.height / 52))).get_linesize(), conf);
+  y = (conf.affichage.panneau_tentative === "liste" ? dessinerListe : dessinerTuiles)(ctx, analyse, t, polices, p, x, y, largeur, rect.bottom - 24 - polices.get(Math.max(12, Math.floor(rect.height / 52))).get_linesize(), conf);
 
   // Mesures détaillées : dans une fenêtre par-dessus le panneau (bouton, ou [Échap] pour la fermer).
   const pBtn = polices.get(Math.max(12, Math.floor(rect.height / 52)));

@@ -27,7 +27,9 @@
 // 1.5.7 = Paramètres : les réglages à cases (Jauges du panneau…) mettent le libellé sur toute la
 // largeur et les cases dessous, à la ligne si besoin (le libellé était écrasé, un mot par ligne).
 
-export const VERSION = "1.5.7-web";
+// 1.5.8 = panneau de la tentative en Tuiles (cadrans) par défaut, au lieu de Liste (demandé).
+
+export const VERSION = "1.5.8-web";
 
 export function versionComplete() {
   return `v${VERSION}`;

@@ -93,7 +93,7 @@ export default {
  "Appui → 2e appui": "Press → 2nd press",
  "Appuie sur ta touche :": "Press your button:",
  "Après chaque essai : réussi ou raté, et pourquoi, avec les mesures.": "After each attempt: success or miss, and why, with the measurements.",
- "Après chaque tentative : une note sur 100, puis une jauge par critère, verte quand c'est réussi, avec la correction en quelques mots. Le pire est en haut : corrige-le d'abord. L'icône en haut à droite passe en tuiles.": "After each attempt: a score out of 100, then one gauge per criterion, green when it's right, with the fix in a few words. The worst one is on top: fix it first. The icon at the top right switches to tiles.",
+ "Après chaque tentative : une note sur 100, puis un cadran par critère, vert quand c'est réussi, avec la correction en quelques mots. Le pire est entouré : corrige-le d'abord. L'icône en haut à droite passe en liste.": "After each attempt: a score out of 100, then one dial per criterion, green when it's right, with the fix in a few words. The worst one is outlined: fix it first. The icon at the top right switches to a list.",
  "Après chaque tentative, regarde dans cet ordre :": "After each attempt, look in this order:",
  "Après les 2 clics du décompte, joue les 4 temps : 1 Boost, 2 1er saut, 3 Flip (2e saut en diagonale), 4 Tirer (stick vers le bas).": "After the 2 count-in clicks, play the 4 beats: 1 Boost, 2 1st jump, 3 Flip (2nd jump on the diagonal), 4 Pull (stick down).",
  "Après une modification à la main": "After editing it by hand",

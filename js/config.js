@@ -254,9 +254,9 @@ fantome = true
 # phase 2e saut -> fin du cancel (rose). Le reste (avant le 1er saut, après le
 # cancel) : "pointille" (discret) ou "invisible".
 trace_hors_phases = "pointille"
-# Panneau de la tentative : "liste" (une jauge par critère avec sa correction, les
-# critères réussis repliés en une ligne) ou "tuiles" (cadrans ronds en grille).
-panneau_tentative = "liste"
+# Panneau de la tentative : "tuiles" (cadrans ronds en grille, par défaut depuis le 07/12/2026)
+# ou "liste" (une jauge par critère avec sa correction, les critères réussis en une ligne).
+panneau_tentative = "tuiles"
 # Jauges du panneau de la tentative, dans cet ordre de choix (affichées du plus important au
 # moins important). Critères du score : "angle", "cancel", "delai", "avance" (cancel
 # anticipé), "boost", "air_roll" ; un critère décoché reparaît quand c'est lui à corriger

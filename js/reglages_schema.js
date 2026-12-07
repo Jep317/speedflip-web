@@ -197,7 +197,7 @@ export const CATEGORIES = [
       },
       {
         titre: "Résultat d'une tentative", champs: [
-          { s: "affichage", k: "panneau_tentative", type: "choix", libelle: "Présentation du résultat", aide: "Aussi avec la petite icône en haut à droite du panneau.", options: [["liste", "Liste (une jauge par ligne)"], ["tuiles", "Tuiles (cadrans en grille)"]] },
+          { s: "affichage", k: "panneau_tentative", type: "choix", libelle: "Présentation du résultat", aide: "Aussi avec la petite icône en haut à droite du panneau.", options: [["tuiles", "Tuiles (cadrans en grille)"], ["liste", "Liste (une jauge par ligne)"]] },
           { s: "affichage", k: "jauges_panneau", type: "cases", libelle: "Jauges du panneau", aide: "Toujours affichées du plus important au moins important. Un critère décoché reparaît quand c'est lui à corriger d'abord. Les jauges « info » ne comptent pas dans la note.", options: JAUGES_PANNEAU },
           { s: "affichage", k: "chronologie", type: "interrupteur", libelle: "Chronologie", aide: "Sous le cercle. Masquée, le cercle prend toute la hauteur. Aussi : bouton Chronologie, touche J." },
         ],

@@ -34,8 +34,8 @@ dans le navigateur, clé `speedflip_aide`, `visites` par écran).
 **Résultat d'une tentative** (v1.5.0-web) : sous la note, une jauge par critère (angle, cancel,
 délai des sauts, stick au 2e saut, boost, air roll) qui montre la réussite de 0 à 100 % et vire
 au vert quand c'est bon, avec la correction en quelques mots ; le critère qui coûte le plus est
-en haut (« À corriger d'abord »). Deux présentations : **Liste** (par défaut, les critères réussis
-repliés en une ligne) ou **Tuiles** (cadrans en grille) : petite icône en haut à droite du
+en haut (« À corriger d'abord »). Deux présentations : **Tuiles** (cadrans en grille, par défaut
+depuis la v1.5.8) ou **Liste** (les critères réussis repliés en une ligne) : petite icône en haut à droite du
 panneau, ou Paramètres › Affichage (`[affichage] panneau_tentative`). Les mesures détaillées sont
 derrière « Afficher les détails ». La **chronologie** se masque avec le
 bouton Chronologie ou la touche **[J]** (`chronologie`, affichée par défaut) : le cercle prend
@@ -60,6 +60,7 @@ corriger d'abord). Jauges d'**info**, sans points : appui du 1er saut, réaction
 au moins important, les jauges d'info à la fin.
 v1.5.7-web : dans les Paramètres, les réglages à cases (jauges du panneau, grandes et petites
 jauges) ont leur libellé sur toute la largeur et les cases dessous, qui passent à la ligne.
+v1.5.8-web : le panneau de la tentative s'affiche en **Tuiles** (cadrans) par défaut.
 
 Tout se fait à la souris : onglets et mode Entraînement / Match en haut, boutons de l'onglet
 juste en dessous (revoir, ralenti, 3-2-1-GO, fantôme, objectif, fin de match…), fenêtre
