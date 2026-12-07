@@ -251,6 +251,13 @@ trace_hors_phases = "pointille"
 # Panneau de la tentative : "liste" (une jauge par critère avec sa correction, les
 # critères réussis repliés en une ligne) ou "tuiles" (cadrans ronds en grille).
 panneau_tentative = "liste"
+# Jauges du panneau de la tentative, dans cet ordre de choix (affichées du plus important au
+# moins important). Critères du score : "angle", "cancel", "delai", "avance" (cancel
+# anticipé), "boost", "air_roll" ; un critère décoché reparaît quand c'est lui à corriger
+# d'abord. Jauges d'info (aucun point) : "saut1" (appui du 1er saut), "reaction" (réaction
+# au GO, avec 3-2-1-GO), "accel" (accélérateur au départ), "vitesse" (stick au 2e appui),
+# "cancel_cote" (côté du cancel).
+jauges_panneau = ["angle", "cancel", "delai", "boost", "air_roll"]
 # Chronologie sous le cercle (bouton Chronologie, touche J). Masquée, le cercle prend la place.
 chronologie = true
 

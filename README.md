@@ -52,6 +52,12 @@ dans le score au moins important (`[score] poids_*` : angle, cancel, délai, can
 boost, air roll) ; « À corriger d'abord » dit toujours lequel coûte le plus.
 v1.5.3-web : la jauge du cancel anticipé (stick baissé avant le 2e appui) n'apparaît que quand
 elle coûte des points, sous le nom « Cancel anticipé » ; sinon la mesure reste dans les détails.
+v1.5.4-web : **jauges au choix** dans Paramètres › Affichage › Jauges du panneau
+(`[affichage] jauges_panneau`). Critères du score : angle, cancel, délai, cancel anticipé, boost,
+air roll (par défaut tous sauf le cancel anticipé ; un critère décoché reparaît quand c'est lui à
+corriger d'abord). Jauges d'**info**, sans points : appui du 1er saut, réaction au GO (avec
+3-2-1-GO), accélérateur au départ, stick au 2e appui, côté du cancel. Affichées du plus important
+au moins important, les jauges d'info à la fin.
 
 Tout se fait à la souris : onglets et mode Entraînement / Match en haut, boutons de l'onglet
 juste en dessous (revoir, ralenti, 3-2-1-GO, fantôme, objectif, fin de match…), fenêtre

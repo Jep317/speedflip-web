@@ -16,7 +16,9 @@
 // 1.5.3 = jauge « avance » cachée quand elle est bonne (elle reste dans les détails) ; quand le
 // stick est baissé avant le 2e appui, elle apparaît sous le nom « Cancel anticipé ».
 
-export const VERSION = "1.5.3-web";
+// 1.5.4 = jauges du panneau au choix (Paramètres › Affichage), dont 5 jauges d'info sans points.
+
+export const VERSION = "1.5.4-web";
 
 export function versionComplete() {
   return `v${VERSION}`;

@@ -4,6 +4,10 @@
 //
 // Types : "nombre" (curseur si min/max), "interrupteur", "choix", "cases" (liste de cases).
 
+const JAUGES_PANNEAU = [["angle", "Angle du flip"], ["cancel", "Cancel"], ["delai", "Délai entre les sauts"],
+  ["avance", "Cancel anticipé"], ["boost", "Boost"], ["air_roll", "Air roll"], ["saut1", "Appui du 1er saut (info)"],
+  ["reaction", "Réaction au GO (info, avec 3-2-1-GO)"], ["accel", "Accélérateur au départ (info)"],
+  ["vitesse", "Stick au 2e appui (info)"], ["cancel_cote", "Côté du cancel (info)"]];
 const JAUGES = [["cancel", "Temps de cancel"], ["saut1", "Appui du 1er saut"], ["delai", "Délai entre les sauts"]];
 
 export const CATEGORIES = [
@@ -194,6 +198,7 @@ export const CATEGORIES = [
       {
         titre: "Résultat d'une tentative", champs: [
           { s: "affichage", k: "panneau_tentative", type: "choix", libelle: "Présentation du résultat", aide: "Aussi avec la petite icône en haut à droite du panneau.", options: [["liste", "Liste (une jauge par ligne)"], ["tuiles", "Tuiles (cadrans en grille)"]] },
+          { s: "affichage", k: "jauges_panneau", type: "cases", libelle: "Jauges du panneau", aide: "Toujours affichées du plus important au moins important. Un critère décoché reparaît quand c'est lui à corriger d'abord. Les jauges « info » ne comptent pas dans la note.", options: JAUGES_PANNEAU },
           { s: "affichage", k: "chronologie", type: "interrupteur", libelle: "Chronologie", aide: "Sous le cercle. Masquée, le cercle prend toute la hauteur. Aussi : bouton Chronologie, touche J." },
         ],
       },
