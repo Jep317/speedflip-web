@@ -16,11 +16,9 @@ import { dessinerDemo } from "./demos_exercices.js";
 // "barre_…" = un élément de cette barre, voir ELEMENTS_BARRE).
 // Une étape dont la zone n'existe pas sur l'écran (ex. pas de bandeau) est sautée.
 const TEXTE_AVANCE = "Mode normal : tu marques un arrêt du stick sur la diagonale avant de sauter. C'est exagéré exprès, pour forcer le bon geste et bien séparer les temps. Mode avancé : plus d'arrêt, le flip doit juste partir dans la zone verte. C'est le vrai geste du speedflip, plus réaliste. Commence en normal, passe en avancé quand tu réussis bien. Bouton Y de la manette, touche Y ou clic. Stats séparées.";
+// Exercice : seuls l'explication du stick (1re étape, avec démo) et le mode avancé (demandé :
+// consigne, repères, retour et compteurs se comprennent seuls).
 const ETAPES_EXERCICE = [
-  { cible: "consigne", titre: "La consigne", texte: "Ce qu'il faut faire à ce niveau. Elle change quand tu montes de niveau (en haut à droite)." },
-  { cible: "bandeau", titre: "Les repères de l'exercice", texte: "Ils montrent en direct où tu en es dans l'essai : chaque repère s'allume quand l'étape est faite." },
-  { cible: "retour", titre: "Le retour", texte: "Après chaque essai : réussi ou raté, et pourquoi, avec les mesures." },
-  { cible: "compteurs", titre: "Tes compteurs", texte: "Réussites, essais et série en cours. Quelques réussites d'affilée font monter de niveau : l'exercice devient plus exigeant, jusqu'à la vitesse réelle." },
   { cible: "avance", titre: "Mode normal ou avancé ?", texte: TEXTE_AVANCE },
 ];
 // Éléments de la barre HTML visés par une étape « barre_… » (sélecteurs CSS).

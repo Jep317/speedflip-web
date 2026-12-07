@@ -37,7 +37,10 @@
 // directement (A = Saut du même coup, plus besoin d'appuyer deux fois). L'appui qui ferme la
 // langue ou la présentation, lui, ne compte toujours pas.
 
-export const VERSION = "1.5.10-web";
+// 1.5.11 = visite d'un exercice réduite à 2 étapes (demandé) : le stick avec la démo, puis le
+// mode avancé. Consigne, repères, retour et compteurs n'ont plus d'infobulle.
+
+export const VERSION = "1.5.11-web";
 
 export function versionComplete() {
   return `v${VERSION}`;
