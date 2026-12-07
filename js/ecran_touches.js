@@ -36,6 +36,7 @@ export class EcranAssignation {
       this.repos = ech;
       return;
     }
+    this.repos = tch.actualiserRepos(this.repos, ech);
     const liaison = tch.detecterAppui(this.repos, ech, this.axes_exclus);
     if (this.attente_relache) {
       if (liaison === null) this.attente_relache = false;
@@ -50,6 +51,7 @@ export class EcranAssignation {
   /** Tout est déjà relâché ? (la page ne reçoit que les changements : sans mouvement,
    * aucun nouvel échantillon n'arrive pour lever l'attente). */
   verifierRelache(ech) {
+    if (this.repos !== null && ech !== null) this.repos = tch.actualiserRepos(this.repos, ech);
     if (this.attente_relache && this.repos !== null && ech !== null && tch.detecterAppui(this.repos, ech, this.axes_exclus) === null) {
       this.attente_relache = false;
     }

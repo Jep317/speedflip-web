@@ -131,6 +131,27 @@ export function detecterAppui(repos, courant, axesExclus = []) {
   return null;
 }
 
+/** Repos mis à jour : un bouton (ou une croix) tenu au moment où le repos a été pris et
+ * relâché depuis redevient « au repos », sinon son prochain appui ne serait jamais vu.
+ * Cas typique : Chrome ne montre la manette qu'au 1er appui (souvent A), ou l'appui A qui
+ * a fermé l'écran précédent. Les axes (gâchettes) gardent leur position de repos. */
+export function actualiserRepos(repos, courant) {
+  let res = repos;
+  repos.boutons.forEach((b, i) => {
+    if (b && i < courant.boutons.length && !courant.boutons[i]) {
+      if (res === repos) res = { ...repos, boutons: [...repos.boutons] };
+      res.boutons[i] = 0;
+    }
+  });
+  repos.chapeaux.forEach((h, i) => {
+    if (!(h[0] === 0 && h[1] === 0) && i < courant.chapeaux.length && courant.chapeaux[i][0] === 0 && courant.chapeaux[i][1] === 0) {
+      if (res === repos || res.chapeaux === repos.chapeaux) res = { ...res, chapeaux: repos.chapeaux.map((c) => [...c]) };
+      res.chapeaux[i] = [0, 0];
+    }
+  });
+  return res;
+}
+
 export function decrire(liaison) {
   if (!liaison) return tr("aucune");
   if (liaison.type === "bouton") return trf("bouton {i}", { i: liaison.index });

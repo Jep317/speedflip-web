@@ -61,6 +61,8 @@ au moins important, les jauges d'info à la fin.
 v1.5.7-web : dans les Paramètres, les réglages à cases (jauges du panneau, grandes et petites
 jauges) ont leur libellé sur toute la largeur et les cases dessous, qui passent à la ligne.
 v1.5.8-web : le panneau de la tentative s'affiche en **Tuiles** (cadrans) par défaut.
+v1.5.9-web : écran des touches, le bouton A (ou tout bouton tenu quand la manette apparaît) est
+de nouveau détecté pour Saut.
 
 Tout se fait à la souris : onglets et mode Entraînement / Match en haut, boutons de l'onglet
 juste en dessous (revoir, ralenti, 3-2-1-GO, fantôme, objectif, fin de match…), fenêtre

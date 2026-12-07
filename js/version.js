@@ -29,7 +29,11 @@
 
 // 1.5.8 = panneau de la tentative en Tuiles (cadrans) par défaut, au lieu de Liste (demandé).
 
-export const VERSION = "1.5.8-web";
+// 1.5.9 = écran des touches : un bouton tenu au moment où le repos est pris (souvent A, qui fait
+// apparaître la manette dans Chrome ou qui a fermé l'écran précédent) est de nouveau détecté une
+// fois relâché (A n'était jamais pris pour Saut, B l'était à sa place).
+
+export const VERSION = "1.5.9-web";
 
 export function versionComplete() {
   return `v${VERSION}`;
