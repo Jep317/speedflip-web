@@ -200,7 +200,9 @@ export class FenetreParametres {
     }
     const raz = echapper(tr("Valeur par défaut"));
     ctrl += `<button class="icone raz" title="${raz}" aria-label="${raz}" data-icone="annuler"></button>`;
-    return `<div class="reglage" data-s="${f.s}" data-k="${f.k}" data-mots="${mots}"><label class="libelle" for="${id}"><strong>${echapper(tr(f.libelle))}</strong>${aide}</label><div class="controle">${ctrl}</div></div>`;
+    // Cases : le libellé prend toute la largeur, les cases passent dessous et vont à la ligne.
+    const classe = f.type === "cases" ? "reglage a-cases" : "reglage";
+    return `<div class="${classe}" data-s="${f.s}" data-k="${f.k}" data-mots="${mots}"><label class="libelle" for="${id}"><strong>${echapper(tr(f.libelle))}</strong>${aide}</label><div class="controle">${ctrl}</div></div>`;
   }
 
   _schema(s, k) {

@@ -24,7 +24,10 @@
 // 1.5.6 = mode Match : les essais écartés (boost pas tenu…) sont signalés avec leur raison
 // après 3 d'affilée, et le panneau vide le rappelle (« Pour t'entraîner sans le jeu… »).
 
-export const VERSION = "1.5.6-web";
+// 1.5.7 = Paramètres : les réglages à cases (Jauges du panneau…) mettent le libellé sur toute la
+// largeur et les cases dessous, à la ligne si besoin (le libellé était écrasé, un mot par ligne).
+
+export const VERSION = "1.5.7-web";
 
 export function versionComplete() {
   return `v${VERSION}`;

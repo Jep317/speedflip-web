@@ -58,6 +58,8 @@ air roll (par défaut tous sauf le cancel anticipé ; un critère décoché repa
 corriger d'abord). Jauges d'**info**, sans points : appui du 1er saut, réaction au GO (avec
 3-2-1-GO), accélérateur au départ, stick au 2e appui, côté du cancel. Affichées du plus important
 au moins important, les jauges d'info à la fin.
+v1.5.7-web : dans les Paramètres, les réglages à cases (jauges du panneau, grandes et petites
+jauges) ont leur libellé sur toute la largeur et les cases dessous, qui passent à la ligne.
 
 Tout se fait à la souris : onglets et mode Entraînement / Match en haut, boutons de l'onglet
 juste en dessous (revoir, ralenti, 3-2-1-GO, fantôme, objectif, fin de match…), fenêtre
