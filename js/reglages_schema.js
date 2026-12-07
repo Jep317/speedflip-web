@@ -52,6 +52,11 @@ export const CATEGORIES = [
         ],
       },
       {
+        titre: "Pendant que tu joues", champs: [
+          { s: "manette", k: "alerte_focus_s", type: "nombre", libelle: "Alerte « manette bloquée par le jeu »", aide: "Chrome et Edge ne transmettent plus la manette quand Rocket League a le focus. Après ce délai sans rien recevoir, un encadré l'explique. 0 = jamais.", min: 0, max: 30, pas: 1, unite: "s" },
+        ],
+      },
+      {
         titre: "Navigation à la manette", champs: [
           { s: "exercices", k: "bouton_retour", type: "nombre", libelle: "Bouton Retour", aide: "Back / View (8 sur une manette Xbox). Revient au choix des exercices.", min: -1, max: 20, pas: 1, libre: true },
           { s: "exercices", k: "retour_change_onglet", type: "interrupteur", libelle: "Retour change d'onglet", aide: "Hors exercice, le bouton Retour passe à l'onglet suivant." },

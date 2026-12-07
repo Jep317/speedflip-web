@@ -40,7 +40,12 @@
 // 1.5.11 = visite d'un exercice réduite à 2 étapes (demandé) : le stick avec la démo, puis le
 // mode avancé. Consigne, repères, retour et compteurs n'ont plus d'infobulle.
 
-export const VERSION = "1.5.11-web";
+// 1.5.12 = Chrome / Edge sous Windows ne transmettent plus la manette quand Rocket League a le
+// focus (lecture Windows.Gaming.Input depuis Chrome 117, XInput retiré) : la page le constate
+// (rien reçu hors focus) et l'explique dans un encadré, avec l'appli Windows ou Firefox pour
+// jouer en même temps ; pastille « Bloquée par le jeu ». [manette] alerte_focus_s (0 = jamais).
+
+export const VERSION = "1.5.12-web";
 
 export function versionComplete() {
   return `v${VERSION}`;

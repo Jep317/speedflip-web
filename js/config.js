@@ -23,6 +23,10 @@ axe_x = 0
 axe_y = 1
 # Mets true si haut/bas sont inversés à l'écran.
 inverser_y = false
+# Chrome / Edge sous Windows ne transmettent plus la manette quand le jeu a le focus.
+# Après ce nombre de secondes hors focus sans rien recevoir, un encadré l'explique
+# et propose l'appli Windows ou Firefox. 0 = jamais.
+alerte_focus_s = 2
 
 [jeu]
 # Réglages de Rocket League (Options > Contrôles), à recopier ici.

@@ -943,5 +943,18 @@ export default {
  "flip pas vers l'avant": "flip not forward",
  "Essai écarté (mode Match) : {raison}. Sans le jeu, passe en Entraînement [M].": "Attempt ignored (Match mode): {raison}. Without the game, switch to Training [M].",
  "Mode Match : seuls les essais de speedflip comptent (boost tenu au 1er saut, 2e saut rapide vers l'avant, cancel). Pour t'entraîner sans le jeu, clique sur Entraînement (ou [M]).": "Match mode: only speedflip attempts count (boost held at the 1st jump, quick forward 2nd jump, cancel). To practice without the game, click Training (or [M]).",
- "Dernier essai écarté : {raison}.": "Last ignored attempt: {raison}."
+ "Dernier essai écarté : {raison}.": "Last ignored attempt: {raison}.",
+ "Bloquée par le jeu": "Blocked by the game",
+ "{navigateur} ne transmet pas la manette tant que le jeu a le focus.": "{navigateur} doesn't pass the controller on while the game has focus.",
+ "{navigateur} n'a pas reçu la manette pendant que le jeu était au premier plan": "{navigateur} didn't receive the controller while the game was in front",
+ "{navigateur} ne reçoit plus la manette : le jeu est au premier plan": "{navigateur} no longer receives the controller: the game is in front",
+ "Sous Windows, {navigateur} ne transmet la manette qu'à la fenêtre active. Tant que Rocket League a le focus, la page ne voit aucun appui et rien n'est analysé. Aucun réglage de la page ne peut le contourner.": "On Windows, {navigateur} only passes the controller to the active window. While Rocket League has focus, the page sees no input and nothing is analyzed. No setting of the page can get around it.",
+ "Pour analyser pendant que tu joues :": "To analyze while you play:",
+ "l'appli Windows, qui lit la manette même quand le jeu a le focus (et deux fois plus vite) :": "the Windows app, which reads the controller even when the game has focus (and twice as fast):",
+ "télécharger le zip": "download the zip",
+ "ou essaie cette page dans Firefox, qui lit encore la manette en arrière-plan.": "or try this page in Firefox, which still reads the controller in the background.",
+ "Sans le jeu, clique sur cette page : la manette refonctionne tout de suite.": "Without the game, click on this page: the controller works again right away.",
+ "Pendant que tu joues": "While you play",
+ "Alerte « manette bloquée par le jeu »": "“Controller blocked by the game” alert",
+ "Chrome et Edge ne transmettent plus la manette quand Rocket League a le focus. Après ce délai sans rien recevoir, un encadré l'explique. 0 = jamais.": "Chrome and Edge stop passing the controller on when Rocket League has focus. After this delay with nothing received, a box explains it. 0 = never."
 };

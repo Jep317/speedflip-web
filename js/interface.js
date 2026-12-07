@@ -11,6 +11,7 @@ import * as langue from "./langue.js";
 import { tr, trf, trn } from "./langue.js";
 import { ELEMENTS_BARRE } from "./visite.js";
 import { traduirePage } from "./traduction_page.js";
+import { AlerteFocus, nomNavigateur } from "./alerte_focus.js";
 
 const $ = (sel, racine = document) => racine.querySelector(sel);
 const $$ = (sel, racine = document) => [...racine.querySelectorAll(sel)];
@@ -35,6 +36,7 @@ export class Interface {
     this.actions = actions; // { image(), pleinEcran() }
     this.racine = $("#appli");
     this._cache = new Map();
+    this.alerte_focus = new AlerteFocus();
     icones.poser();
     this._langue = null;               // langue des textes de la page (retraduits quand elle change)
     this.parametres = new FenetreParametres(app, {
@@ -227,8 +229,13 @@ export class Interface {
     const info = app.source.info;
     const pastille = $("#etat-manette");
     let etatM, nom, freq = "", titre;
+    const alerte = this._majAlerteFocus();
     if (!info.processus_vivant) [etatM, nom, titre] = ["ko", tr("Navigateur non compatible"), tr("Lecture de la manette impossible : utilise Chrome ou Edge.")];
-    else if (info.connectee) {
+    else if (alerte === "bloquee") {
+      etatM = "ko";
+      nom = tr("Bloquée par le jeu");
+      titre = trf("{navigateur} ne transmet pas la manette tant que le jeu a le focus.", { navigateur: nomNavigateur() });
+    } else if (info.connectee) {
       etatM = "ok";
       nom = nomCourt(info.nom);
       freq = app.intervalle_ms ? `${Math.round(1000 / app.intervalle_ms)} Hz` : "";
@@ -250,6 +257,43 @@ export class Interface {
     else if (app.onglet === "session") this._majSession();
     else this._majExercices();
     this._majEtat(verrou);
+  }
+
+  /** Encadré « le jeu a le focus, le navigateur ne transmet plus la manette » (alerte_focus.js). */
+  _majAlerteFocus() {
+    const info = this.app.source.info;
+    const etat = this.alerte_focus.maj(performance.now(), {
+      aLeFocus: document.hasFocus(),
+      connectee: info.connectee,
+      nbChangements: info.nb_changements,
+      delaiS: this.app.conf.manette?.alerte_focus_s ?? 2,
+    });
+    const el = $("#alerte-focus");
+    this._poser("alerte:texte", etat === null ? null : `${langue.actuelle()}:${etat}`, (v) => {
+      if (v === null) {
+        el.hidden = true;
+        return;
+      }
+      const nav = nomNavigateur();
+      const apres = etat === "apres";
+      el.innerHTML = `<button class="icone fermer" data-icone="croix" title="${tr("Fermer")}" aria-label="${tr("Fermer")}"></button>`
+        + `<h3>${trf(apres ? "{navigateur} n'a pas reçu la manette pendant que le jeu était au premier plan"
+          : "{navigateur} ne reçoit plus la manette : le jeu est au premier plan", { navigateur: nav })}</h3>`
+        + `<p>${trf("Sous Windows, {navigateur} ne transmet la manette qu'à la fenêtre active. Tant que Rocket League a le focus, la page ne voit aucun appui et rien n'est analysé. Aucun réglage de la page ne peut le contourner.", { navigateur: nav })}</p>`
+        + `<p>${tr("Pour analyser pendant que tu joues :")}</p><ul>`
+        + `<li>${tr("l'appli Windows, qui lit la manette même quand le jeu a le focus (et deux fois plus vite) :")} `
+        + `<a href="telechargement/SpeedflipAnalyzer.zip" download>${tr("télécharger le zip")}</a></li>`
+        + `<li>${tr("ou essaie cette page dans Firefox, qui lit encore la manette en arrière-plan.")}</li></ul>`
+        + `<p class="doux">${tr("Sans le jeu, clique sur cette page : la manette refonctionne tout de suite.")}</p>`;
+      icones.poser(el);
+      $(".fermer", el).addEventListener("click", () => {
+        this.alerte_focus.fermer();
+        el.hidden = true;
+        this._cache.delete("alerte:texte");
+      });
+      el.hidden = false;
+    });
+    return etat;
   }
 
   _btn(groupe, cmd) {

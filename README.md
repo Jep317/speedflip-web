@@ -9,6 +9,14 @@ Analyseur de speedflip Rocket League, dans le navigateur. Version web de l'appli
 - **Français ou anglais** (*French or English*) : choix de la langue à la première visite, puis
   **[L]** ou menu « ⋯ › Langue » pour en changer.
 - Place la page sur ton deuxième écran : elle doit rester visible pendant que tu joues.
+- ⚠️ **Pendant une partie** : sous Windows, Chrome et Edge ne transmettent la manette qu'à la
+  fenêtre active. Dès que Rocket League a le focus, la page ne reçoit plus rien (limite du
+  navigateur depuis Chrome 117 : lecture par Windows.Gaming.Input, l'ancienne lecture XInput a
+  été retirée). Sans le jeu, tout marche. Pour analyser en jouant : l'**appli Windows** (zip
+  ci-dessous), qui lit la manette même en arrière-plan, ou **Firefox**, qui lit encore les
+  manettes Xbox par XInput sans condition de focus. Depuis la v1.5.12-web, la page le détecte
+  (rien reçu hors focus) et l'explique dans un encadré (`js/alerte_focus.js`,
+  `[manette] alerte_focus_s`, 0 = jamais).
 - Lecture seule de la manette (API standard du navigateur) : aucun contact avec Rocket League
   ni avec son anti-cheat, rien n'est envoyé sur Internet.
 - Tes sessions, tes touches et tes réglages restent dans ton navigateur.
