@@ -189,10 +189,21 @@ export class Application {
     this.ecran_touches = new EcranAssignation(this.conf, this.source.dernier(), this.assignation);
   }
 
+  /** Écran des touches en attente derrière la langue ou la présentation : la manette déjà vue
+   * lui donne son repos, pour que l'appui qui ferme l'écran ne compte pas comme une touche
+   * (seul le tout 1er appui de la manette, qui la fait apparaître, compte directement). */
+  _reposTouches() {
+    if (this.ecran_touches !== null && this.ecran_touches.repos === null && this.source.dernier() !== null) {
+      this.ecran_touches.repos = this.source.dernier();
+      this.ecran_touches.attente_relache = true;
+    }
+  }
+
   mettreAJour() {
     const nouveaux = this.source.prendreNouveaux();
     if (this.ecran_langue !== null) {
       for (const ech of nouveaux) this.ecran_langue.traiter(ech);
+      this._reposTouches();
       if (this.ecran_langue.termine) {
         this.ecran_langue = null;
         if (this.ecran_touches !== null) this.ecran_touches.attente_relache = true;   // l'appui qui a validé n'est pas une touche
@@ -203,6 +214,7 @@ export class Application {
     this._ouvrirAide();
     if (this.presentation !== null) {
       for (const ech of nouveaux) this.presentation.traiter(ech);
+      this._reposTouches();
       if (this.presentation.termine) {
         const nePlus = this.presentation.ne_plus_afficher;
         this.presentation = null;

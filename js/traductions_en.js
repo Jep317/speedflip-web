@@ -882,7 +882,7 @@ export default {
  "à droite (1 h)": "right (1 o'clock)",
  "à gauche (11 h)": "left (11 o'clock)",
  "… aussi en mode match": "… in match mode too",
- "… branche la manette et appuie sur un bouton pour qu'elle soit détectée.": "… plug in the controller and press a button so it gets detected.",
+ "… branche la manette et appuie directement sur ta touche : elle sera détectée du même coup.": "… plug in the controller and press your button right away: it will be detected at the same time.",
  "… et seulement après, tire vers le bas": "… and only then, pull down",
  "… relâche d'abord toutes les touches.": "… release all buttons first.",
  "← Exercices": "← Exercises",

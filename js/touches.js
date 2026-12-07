@@ -131,6 +131,11 @@ export function detecterAppui(repos, courant, axesExclus = []) {
   return null;
 }
 
+/** Échantillon « tout relâché » : mêmes axes, aucun bouton, croix au centre. */
+export function sansAppui(ech) {
+  return { ...ech, boutons: ech.boutons.map(() => 0), chapeaux: ech.chapeaux.map(() => [0, 0]) };
+}
+
 /** Repos mis à jour : un bouton (ou une croix) tenu au moment où le repos a été pris et
  * relâché depuis redevient « au repos », sinon son prochain appui ne serait jamais vu.
  * Cas typique : Chrome ne montre la manette qu'au 1er appui (souvent A), ou l'appui A qui

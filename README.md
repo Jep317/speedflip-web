@@ -63,6 +63,8 @@ jauges) ont leur libellé sur toute la largeur et les cases dessous, qui passent
 v1.5.8-web : le panneau de la tentative s'affiche en **Tuiles** (cadrans) par défaut.
 v1.5.9-web : écran des touches, le bouton A (ou tout bouton tenu quand la manette apparaît) est
 de nouveau détecté pour Saut.
+v1.5.10-web : le 1er appui, qui fait apparaître la manette dans Chrome, compte directement
+(A = Saut du même coup).
 
 Tout se fait à la souris : onglets et mode Entraînement / Match en haut, boutons de l'onglet
 juste en dessous (revoir, ralenti, 3-2-1-GO, fantôme, objectif, fin de match…), fenêtre

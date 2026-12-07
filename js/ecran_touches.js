@@ -33,8 +33,10 @@ export class EcranAssignation {
   traiter(ech) {
     if (this.termine) return;
     if (this.repos === null) {
-      this.repos = ech;
-      return;
+      // 1er échantillon de la manette : Chrome ne la montre qu'au 1er appui. Cet appui compte
+      // directement (ex. A = Saut) : le repos est le même échantillon, tout relâché.
+      this.repos = tch.sansAppui(ech);
+      this.attente_relache = false;
     }
     this.repos = tch.actualiserRepos(this.repos, ech);
     const liaison = tch.detecterAppui(this.repos, ech, this.axes_exclus);
@@ -118,7 +120,7 @@ export class EcranAssignation {
       texte(ctx, pGrand, tr(action[1]), ORANGE, [x, y]);
       y += pGrand.get_linesize();
       const pInfo = polices.get(Math.max(14, Math.floor(h / 40)));
-      if (this.repos === null) texte(ctx, pInfo, tr("… branche la manette et appuie sur un bouton pour qu'elle soit détectée."), TEXTE_DOUX, [x, y]);
+      if (this.repos === null) texte(ctx, pInfo, tr("… branche la manette et appuie directement sur ta touche : elle sera détectée du même coup."), TEXTE_DOUX, [x, y]);
       else if (this.attente_relache) texte(ctx, pInfo, tr("… relâche d'abord toutes les touches."), TEXTE_DOUX, [x, y]);
       y += pInfo.get_linesize();
       const conseil = this.message || tr(CONSEILS[action[0]] || "");

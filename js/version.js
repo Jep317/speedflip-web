@@ -33,7 +33,11 @@
 // apparaître la manette dans Chrome ou qui a fermé l'écran précédent) est de nouveau détecté une
 // fois relâché (A n'était jamais pris pour Saut, B l'était à sa place).
 
-export const VERSION = "1.5.9-web";
+// 1.5.10 = écran des touches : l'appui qui fait apparaître la manette dans Chrome compte
+// directement (A = Saut du même coup, plus besoin d'appuyer deux fois). L'appui qui ferme la
+// langue ou la présentation, lui, ne compte toujours pas.
+
+export const VERSION = "1.5.10-web";
 
 export function versionComplete() {
   return `v${VERSION}`;
