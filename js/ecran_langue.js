@@ -1,4 +1,5 @@
-// Écran de choix de la langue (français / anglais), à l'ouverture de la page et avec [L].
+// Écran de choix de la langue (français / anglais), à la 1re visite (tant qu'aucun choix n'est
+// gardé dans le navigateur) et avec [L].
 // Port de speedflip/ecran_langue.py.
 //
 // Choix : clic sur une carte, ←/→ (ou [1] / [2], [F] / [E]) puis [Entrée], ou à la manette :

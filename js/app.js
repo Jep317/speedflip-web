@@ -99,7 +99,7 @@ export class Application {
     // true : onglets et messages affichés par la barre HTML (interface.js), pas dans le canvas.
     this.barre_externe = false;
     if (this.assignation === null) this.ouvrirAssignation();
-    this.ecran_langue = null;          // choix de la langue (à l'ouverture, puis [L])
+    this.ecran_langue = null;          // choix de la langue (1re visite seulement, puis [L], menu, Paramètres)
     this.presentation = null;          // aide : présentation en 4 pages (avant les touches)
     this.visite = null;                // aide : infobulles sur les panneaux de l'onglet Tentative
     this.aide_etat = aide.charger();   // ce qui a déjà été vu

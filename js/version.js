@@ -18,7 +18,10 @@
 
 // 1.5.4 = jauges du panneau au choix (Paramètres › Affichage), dont 5 jauges d'info sans points.
 
-export const VERSION = "1.5.4-web";
+// 1.5.5 = écran de choix de la langue proposé seulement à la 1re visite (comme l'aide et les
+// touches) ; ensuite [L], menu « ⋯ › Langue » ou Paramètres › Langue.
+
+export const VERSION = "1.5.5-web";
 
 export function versionComplete() {
   return `v${VERSION}`;

@@ -6,7 +6,7 @@ Analyseur de speedflip Rocket League, dans le navigateur. Version web de l'appli
 **Page en ligne : https://jep317.github.io/speedflip-web/**
 
 - Rien à installer : ouvre la page dans **Chrome ou Edge**, branche la manette et appuie sur un bouton.
-- **Français ou anglais** (*French or English*) : choix de la langue à l'ouverture de la page, puis
+- **Français ou anglais** (*French or English*) : choix de la langue à la première visite, puis
   **[L]** ou menu « ⋯ › Langue » pour en changer.
 - Place la page sur ton deuxième écran : elle doit rester visible pendant que tu joues.
 - Lecture seule de la manette (API standard du navigateur) : aucun contact avec Rocket League

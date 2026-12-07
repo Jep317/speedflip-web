@@ -42,12 +42,14 @@ function versLogique(ev) {
 }
 
 async function demarrer() {
-  langue.definir(langue.chargerChoix() || langue.PAR_DEFAUT);
+  // L'écran de langue n'est proposé qu'à la 1re visite : un choix déjà gardé = déjà proposé.
+  const choixLangue = langue.chargerChoix();
+  langue.definir(choixLangue || langue.PAR_DEFAUT);
   document.title = trf("Analyseur de speedflip {version}", { version: versionComplete() });
   await sauvegarde.stockage.ouvrir();
   const { conf, erreur } = cfg.charger();
   const source = new SourceManette();
-  const app = new Application(conf, source, chargerEtat().mode_match, true);
+  const app = new Application(conf, source, chargerEtat().mode_match, choixLangue === null);
   if (erreur) app.dire(erreur, 12);
 
   panneau.options.pied = false;
