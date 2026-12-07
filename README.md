@@ -47,6 +47,9 @@ dernières tentatives de la série s'affichent en **pastilles de couleur** sous 
 une **fenêtre** par-dessus le panneau (Fermer ou [Échap]). Le **mouvement du stick au 2e appui
 n'est plus pénalisé** (`[score] part_vitesse = 0`, formule de score 4) : seul le cancel anticipé
 compte dans la jauge « Stick au 2e saut », la vitesse reste dans les détails.
+v1.5.2-web : les jauges restent **toujours dans le même ordre**, du critère qui pèse le plus
+dans le score au moins important (`[score] poids_*` : angle, cancel, délai, stick au 2e saut,
+boost, air roll) ; « À corriger d'abord » dit toujours lequel coûte le plus.
 
 Tout se fait à la souris : onglets et mode Entraînement / Match en haut, boutons de l'onglet
 juste en dessous (revoir, ralenti, 3-2-1-GO, fantôme, objectif, fin de match…), fenêtre

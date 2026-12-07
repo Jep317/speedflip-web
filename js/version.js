@@ -11,7 +11,9 @@
 // (clic = revoir), détails dans une fenêtre par-dessus le panneau ; le mouvement du stick au
 // 2e appui ne coûte plus de points ([score] part_vitesse = 0, FORMULE_SCORE 4).
 
-export const VERSION = "1.5.1-web";
+// 1.5.2 = jauges toujours dans le même ordre, du critère le plus important au moins important.
+
+export const VERSION = "1.5.2-web";
 
 export function versionComplete() {
   return `v${VERSION}`;

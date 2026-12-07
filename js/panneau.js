@@ -1,6 +1,6 @@
 // Panneau de droite : manette, touches en direct, score + verdict + mesures, liste.
 
-import { BON, INFO, MAUVAIS, MESSAGE_PRE_BAS, MOYEN } from "./analyse.js";
+import { BON, CRITERES, INFO, MAUVAIS, MESSAGE_PRE_BAS, MOYEN } from "./analyse.js";
 import { DOUBLE_SAUT, EN_COURS, FLIP } from "./detection.js";
 import { BLEU, FOND, JAUNE, LIGNE, ORANGE, PANNEAU, ROUGE, TEXTE, TEXTE_DOUX, VERT, Rect, css, draw, pastille, texte, texteMultiligne } from "./theme.js";
 import { fx, sx } from "./outils.js";
@@ -200,16 +200,23 @@ function barre(ctx, rect, sous, coul) {
   draw.rect(ctx, coul, new Rect(rect.left, rect.top, w, rect.height), 0, Math.floor(rect.height / 2));
 }
 
-/** A · Liste : une ligne par critère à corriger (jauge + correction), les critères réussis repliés. */
+/** Critères dans un ordre fixe : du plus important au moins important (poids du score,
+ * [score] poids_*), puis l'ordre de CRITERES à poids égal. */
+function ordreFixe(analyse, conf) {
+  const poids = (d) => Number(conf.score["poids_" + d.cle] ?? 0);
+  return analyse.detail.filter((d) => !d.cle.startsWith("avert"))
+    .sort((a, b) => poids(b) - poids(a) || CRITERES.indexOf(a.cle) - CRITERES.indexOf(b.cle));
+}
+
+/** A · Liste : une ligne par critère, toujours dans le même ordre ; les réussis plus compacts. */
 function dessinerListe(ctx, analyse, t, polices, p, x, y, largeur, bas, conf) {
   const ls = p.get_linesize();
   const pNom = polices.get(p.taille ?? Math.max(13, ls - 5), true);
   const pConseil = polices.get(Math.max(12, Math.round((p.taille ?? 14) * 0.92)));
-  const crit = analyse.detail.filter((d) => !d.cle.startsWith("avert"));
+  const crit = ordreFixe(analyse, conf);
   const averts = analyse.detail.filter((d) => d.cle.startsWith("avert"));
   const hBarre = Math.max(10, Math.round(ls * 0.6));
-  for (const d of crit.filter((c) => !estBon(c))) {
-    if (y > bas) return y;
+  const ligneAcorriger = (d) => {
     const coul = COULEUR_NIVEAU[d.niveau] ?? TEXTE;
     draw.line(ctx, [38, 42, 53], [x, y], [x + largeur, y], 1);
     y += 5;
@@ -224,9 +231,8 @@ function dessinerListe(ctx, analyse, t, polices, p, x, y, largeur, bas, conf) {
       y += pConseil.get_linesize();
     }
     y += 4;
-  }
-  for (const d of crit.filter(estBon)) {
-    if (y > bas) return y;
+  };
+  const ligneOk = (d) => {
     draw.line(ctx, [38, 42, 53], [x, y], [x + largeur, y], 1);
     y += 4;
     const r = texte(ctx, p, "✓", VERT, [x, y]);
@@ -236,6 +242,11 @@ function dessinerListe(ctx, analyse, t, polices, p, x, y, largeur, bas, conf) {
     const hOk = Math.max(6, Math.round(hBarre * 0.6));
     barre(ctx, new Rect(x, y, largeur, hOk), d.niveau === INFO ? 1 : d.sous, d.niveau === INFO ? TEXTE_DOUX : VERT);
     y += hOk + 5;
+  };
+  for (const d of crit) {
+    if (y > bas) return y;
+    if (estBon(d)) ligneOk(d);
+    else ligneAcorriger(d);
   }
   y = dessinerAverts(ctx, averts, pConseil, x, y + 4, largeur, bas);
   return y;
@@ -280,9 +291,9 @@ function dessinerTuiles(ctx, analyse, t, polices, p, x, y, largeur, bas, conf) {
   const pNom = polices.get(p.taille ?? Math.max(13, ls - 5), true);
   const pPetit = polices.get(Math.max(11, Math.round((p.taille ?? 14) * 0.85)));
   const pPct = polices.get(Math.max(9, Math.round((p.taille ?? 14) * 0.6)), true);
-  const crit = analyse.detail.filter((d) => !d.cle.startsWith("avert"));
+  const crit = ordreFixe(analyse, conf);
   const averts = analyse.detail.filter((d) => d.cle.startsWith("avert"));
-  const pire = crit.find((d) => !estBon(d) && d.points >= 0.5) ?? null;
+  const pire = crit.filter((d) => !estBon(d) && d.points >= 0.5).sort((a, b) => b.points - a.points)[0] ?? null;
   const gap = 8;
   const lt = Math.floor((largeur - gap) / 2);
   const r = Math.max(20, Math.round(ls * 1.25));
